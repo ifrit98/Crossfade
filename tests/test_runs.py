@@ -488,6 +488,66 @@ def test_w0_at27_tolerance_replay_refuses_before_executing(store, golden_ms, mon
     assert store.db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 1
 
 
+def test_exact_replay_checks_inline_quantities_even_without_outputs(store):
+    rec = store.put(
+        {"assertions": [{"name": "value", "value": 4.0, "units": "ms"}]},
+        {
+            "kind": "summary",
+            "source_system": "fixture",
+            "capability_label": "C0",
+            "capabilities": ["upstream_asserted"],
+        },
+    )
+    first = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    assert first.result.outputs == []
+    first.result.quantities["value"].value += 1
+    runs_mod._persist_run(store, first)
+    with pytest.raises(runs_mod.ReplayMismatch, match="quantities"):
+        replay(store, first.run_id, REG)
+
+
+def test_exact_replay_checks_output_identity(store, golden_ms):
+    first = execute(store, T0, T0_OP, store.put(golden_ms, profile_manifest()), {})
+    output = store.get(first.result.outputs[0])
+    other = store.put(store.load_payload(output), output.model_dump() | {"source_system": "other"})
+    assert other.byte_hash == output.byte_hash and other.id != output.id
+    first.result.outputs = [other.id]
+    runs_mod._persist_run(store, first)
+    with pytest.raises(runs_mod.ReplayMismatch, match="outputs"):
+        replay(store, first.run_id, REG)
+
+
+def test_replay_loads_the_executed_task_and_checks_its_digest(store, golden_ms, monkeypatch):
+    task = T0.model_copy(update={"question": "portable task"})
+    first = execute(store, task, T0_OP, store.put(golden_ms, profile_manifest()), {})
+    monkeypatch.setattr(runs_mod, "_task_path", lambda *args: "missing.yaml")
+    again = replay(store, first.run_id, REG)
+    assert again.task_hash == first.task_hash
+    (store.root / "tasks" / f"{first.task_hash}.json").write_text(T0.model_dump_json())
+    with pytest.raises(runs_mod.ReplayMismatch, match="task digest"):
+        replay(store, first.run_id, REG)
+
+
+def test_v1_replay_uses_installed_task(store, golden_ms):
+    first = execute(store, T0, T0_OP, store.put(golden_ms, profile_manifest()), {})
+    path = store.root / "runs" / f"{first.run_id}.json"
+    data = json.loads(path.read_text())
+    data.pop("task_hash")
+    data["schema_version"] = 1
+    path.write_text(json.dumps(data))
+    assert replay(store, first.run_id, REG).schema_version == 2
+
+
+def test_code_revision_follows_the_executed_checkout(tmp_path, monkeypatch):
+    if not (ROOT / ".git").exists():
+        pytest.skip("source archive without git metadata")
+    monkeypatch.chdir(tmp_path)
+    expected = subprocess.check_output(
+        ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], text=True
+    ).strip()
+    assert runs_mod._code_rev().removeprefix("dirty:") == expected
+
+
 def test_w0_at19_output_is_descriptors_only_anchor(store, golden_ms):
     rec = store.put(golden_ms, profile_manifest())
     run = execute(store, T0, T0_OP, rec, REF)

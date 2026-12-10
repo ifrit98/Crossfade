@@ -1,0 +1,149 @@
+"""Acceptance checks for the pre-meeting engineering fixture."""
+
+import hashlib
+import json
+import shutil
+
+import pytest
+import yaml
+from pydantic import ValidationError
+
+from crossfade import runs
+from crossfade.runs import ReplayMismatch
+from experiments.first_comparison import ingest, report, reproduce, run
+
+HERE = run.HERE
+
+
+def cases_data():
+    return yaml.safe_load((HERE / "cases.yaml").read_text())
+
+
+def test_fixture_ingest_units_convention_and_lineage(store):
+    data = cases_data()
+    profiles = ingest.ingest(store, ingest.Cases.model_validate(data))
+    a, b, control = (profiles[role] for role in ingest.ROLES)
+    assert a.source != b.source and control.source == a.source
+    assert a.profile in store.get(control.profile).parents
+    ds = store.load_payload(store.get(b.profile))
+    assert ds.delay.attrs["units"] == "ms"
+    assert list(ds.delay.values) == [0, 6]
+    assert list(ds.weight.values) == [1, 1]
+    for key, value in [("convention", "log"), ("time_unit", ""), ("bin_widths", None)]:
+        bad = cases_data()
+        bad["cases"][1][key] = value
+        with pytest.raises(ValidationError):
+            ingest.Cases.model_validate(bad)
+    data["cases"][1] = data["cases"][0]
+    with pytest.raises(ValidationError, match="roles"):
+        ingest.Cases.model_validate(data)
+
+
+@pytest.fixture(scope="module")
+def handoff(tmp_path_factory):
+    root = tmp_path_factory.mktemp("comparison")
+    bundle = root / "bundle"
+    run.build(HERE / "cases.yaml", HERE / "charter.yaml", root / "execution", bundle)
+    moved = root / "handoff" / "bundle"
+    moved.parent.mkdir()
+    shutil.copytree(bundle, moved)
+    return root, moved
+
+
+def test_fixture_clean_replay_and_unblinding(handoff, tmp_path, monkeypatch):
+    root, moved = handoff
+    monkeypatch.chdir(tmp_path)
+    marker = "CUSTODIAN_FIXTURE_ONLY"
+    for folder in [root / "execution", moved]:
+        assert all(marker.encode() not in p.read_bytes() for p in folder.rglob("*") if p.is_file())
+    monkeypatch.setattr(run, "TASK_PATH", tmp_path / "missing.yaml")
+    check = reproduce.reproduce(moved, tmp_path / "repro")
+    assert check["verified"] and len(check["attempts"]) == 3
+    for attempt in check["attempts"].values():
+        assert attempt["original"] != attempt["replayed"]
+    ref = HERE / "evaluation" / "synthetic.yaml"
+    text = report.render(moved, tmp_path / "repro", ref)
+    assert "supported for these cases" in text and marker in text
+    assert "inconclusive" in report.render(moved, tmp_path / "repro", None)
+    data = yaml.safe_load(ref.read_text())
+    data["readings"]["B"]["reading"] = "below_resolution"
+    changed = tmp_path / "changed.yaml"
+    changed.write_text(yaml.safe_dump(data))
+    assert "contradicted for these cases" in report.render(moved, tmp_path / "repro", changed)
+    data["readings"]["B"]["case_sha256"] = "0" * 64
+    changed.write_text(yaml.safe_dump(data))
+    with pytest.raises(ValueError, match="different input"):
+        report.render(moved, tmp_path / "repro", changed)
+    data["reference_exposed_during_execution"] = True
+    changed.write_text(yaml.safe_dump(data))
+    with pytest.raises(ValueError, match="exposure"):
+        report.render(moved, tmp_path / "repro", changed)
+
+
+def test_fixture_failure_persists_attempt_without_seal(tmp_path, monkeypatch):
+    monkeypatch.setattr(runs, "_work", lambda *args: (None, "fixture worker failed"))
+    directory = tmp_path / "execution"
+    with pytest.raises(ValueError, match="fixture worker failed"):
+        run.build(HERE / "cases.yaml", HERE / "charter.yaml", directory, tmp_path / "bundle")
+    assert not (tmp_path / "bundle").exists()
+    (failed,) = (directory / "runs").glob("*.json")
+    assert json.loads(failed.read_text())["status"] == "failed"
+
+
+def test_fixture_indeterminate_preserves_reason(handoff):
+    bundle, _ = run.open_bundle(handoff[1])
+    p = bundle.predictions["A"]
+    assert (
+        run.predict(
+            p.run, p.binding.model_copy(update={"resolution_ms": None}), bundle.charter
+        ).reading
+        == "indeterminate"
+    )
+    assert (
+        "overlaps"
+        in run.predict(
+            p.run, p.binding.model_copy(update={"width_uncertainty_ms": 1}), bundle.charter
+        ).reason
+    )
+    p.run.result.quantities.clear()
+    assert "unavailable" in run.predict(p.run, p.binding, bundle.charter).reason
+
+
+def test_fixture_semantic_replay_differences_block_report(handoff, tmp_path):
+    bundle = tmp_path / "bundle"
+    shutil.copytree(handoff[1], bundle)
+    path = bundle / "predictions.json"
+    data = json.loads(path.read_text())
+    data["predictions"]["A"]["run"]["result"]["quantities"]["rms_width"]["units"] = "s"
+    path.write_text(json.dumps(data))
+    (bundle / "predictions.sha256").write_text(hashlib.sha256(path.read_bytes()).hexdigest())
+    with pytest.raises(ValueError, match="independently retained"):
+        reproduce.reproduce(bundle, tmp_path / "wrong-seal", "0" * 64)
+    repro = tmp_path / "repro"
+    with pytest.raises(ReplayMismatch, match="quantities"):
+        reproduce.reproduce(bundle, repro)
+    failure = json.loads((repro / "verification.json").read_text())
+    assert not failure["verified"] and failure["attempts"]["A"]["replayed"] in failure["error"]
+    with pytest.raises(ValueError, match="successful reproduction"):
+        report.render(bundle, repro, None)
+
+
+def test_fixture_requires_matching_software(handoff, tmp_path, monkeypatch):
+    monkeypatch.setattr(reproduce, "software", lambda: {"distributions": {"numpy": "changed"}})
+    with pytest.raises(ValueError, match="software differs: distributions"):
+        reproduce.reproduce(handoff[1], tmp_path / "repro")
+
+
+def test_fixture_tampered_seal_and_role(handoff, tmp_path):
+    _, moved = handoff
+    bundle = tmp_path / "bundle"
+    shutil.copytree(moved, bundle)
+    path = bundle / "predictions.json"
+    data = json.loads(path.read_text())
+    data["predictions"]["B"] = data["predictions"]["A"]
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="digest"):
+        reproduce.reproduce(bundle, tmp_path / "bad")
+    (bundle / "predictions.sha256").write_text(hashlib.sha256(path.read_bytes()).hexdigest())
+    with pytest.raises(ValueError, match="B"):
+        reproduce.reproduce(bundle, tmp_path / "swapped")

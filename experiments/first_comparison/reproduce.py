@@ -1,0 +1,97 @@
+"""Rebuild the observations and rerun the frozen comparison in a fresh directory."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from crossfade.records import Store
+from crossfade.runs import Run, execute, verify_exact_result
+from experiments.first_comparison.ingest import ROLES, ingest
+from experiments.first_comparison.run import OP, Bundle, open_bundle, predict, software
+
+
+def verify_attempt(store: Store, bundle: Bundle, role: str, new: Run) -> None:
+    prediction = bundle.predictions[role]
+    prior = prediction.run
+    if new.attempt_of != prior.run_id or new.run_id == prior.run_id:
+        raise ValueError(f"{role}: replay attempt has the wrong original run")
+    for field in (
+        "task_id",
+        "task_version",
+        "task_hash",
+        "op_id",
+        "op_version",
+        "inputs",
+        "params",
+        "seed",
+        "path",
+        "assumptions_used",
+    ):
+        if getattr(prior, field) != getattr(new, field):
+            raise ValueError(f"{role}: {prior.run_id} -> {new.run_id}: {field} differs")
+    verify_exact_result(store, prior, new)
+    result = predict(new, prediction.binding, bundle.charter)
+    if (result.reading, result.reason) != (prediction.reading, prediction.reason):
+        raise ValueError(f"{role}: {prior.run_id} -> {new.run_id}: interpretation differs")
+
+
+def reproduce(directory: Path, out: Path, expected_sha256: str | None = None) -> dict:
+    if directory.resolve() in out.resolve().parents:
+        raise ValueError("choose a reproduction directory outside the sealed bundle")
+    out.mkdir(parents=True)
+    check = {"verified": False, "prediction_sha256": None, "attempts": {}}
+    store = None
+    try:
+        bundle, seal = open_bundle(directory)
+        check["prediction_sha256"] = seal
+        if expected_sha256 is not None and expected_sha256 != seal:
+            raise ValueError("bundle differs from the independently retained prediction digest")
+        installed = software()
+        differences = [k for k in installed if installed[k] != bundle.software.get(k)]
+        if differences:
+            raise ValueError(f"software differs: {', '.join(differences)}")
+        store = Store(out / "store")
+        bindings = ingest(store, bundle.cases)
+        for role in ROLES:
+            prediction = bundle.predictions[role]
+            prior = prediction.run
+            binding = bindings[role]
+            if binding != prediction.binding or prior.inputs != [binding.profile]:
+                raise ValueError(f"{role}: source, input or role differs")
+            if (OP.op_id, OP.version) != (prior.op_id, prior.op_version):
+                raise ValueError(f"{role}: operation version differs")
+            new = execute(
+                store,
+                bundle.task,
+                OP,
+                store.get(binding.profile),
+                prior.params,
+                seed=prior.seed,
+                attempt_of=prior.run_id,
+            )
+            check["attempts"][role] = {"original": prior.run_id, "replayed": new.run_id}
+            verify_attempt(store, bundle, role, new)
+        check["verified"] = True
+    except Exception as e:
+        check["error"] = str(e)
+        raise
+    finally:
+        if store is not None:
+            store.db.close()
+        (out / "verification.json").write_text(json.dumps(check, indent=2) + "\n")
+    return check
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--bundle", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--expected-sha256", help="digest retained at prediction time")
+    a = p.parse_args()
+    print(json.dumps(reproduce(a.bundle, a.out, a.expected_sha256), indent=2))
+
+
+if __name__ == "__main__":
+    main()

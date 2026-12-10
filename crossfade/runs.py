@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from crossfade.packs import Operation, RegistryError, RunContext, assess
 from crossfade.records import Record, Store
@@ -84,10 +84,11 @@ class Result(_Strict):
 
 
 class Run(_Strict):
-    schema_version: int = 1
+    schema_version: Literal[1, 2] = 1
     run_id: str
     task_id: str
     task_version: str
+    task_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     op_id: str
     op_version: str
     inputs: list[str]
@@ -104,6 +105,12 @@ class Run(_Strict):
     error: str | None = None
     result: Result | None = None
 
+    @model_validator(mode="after")
+    def _require_snapshot(self):
+        if self.schema_version == 2 and self.task_hash is None:
+            raise ValueError("schema v2 requires a task hash")
+        return self
+
 
 class WorkerLimits(_Strict):
     """Limits on the worker process; None means no limit. The values are open (PRD-W0)."""
@@ -113,12 +120,19 @@ class WorkerLimits(_Strict):
 
 
 def _code_rev() -> str:
+    root = Path(__file__).resolve().parents[1]
+    if not (root / ".git").exists():
+        return "unknown"
     try:
         rev = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout.strip()
         dirty = subprocess.run(
-            ["git", "status", "--porcelain"], capture_output=True, text=True
+            ["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True, check=True
         ).stdout.strip()
         return f"dirty:{rev}" if dirty else rev
     except Exception:
@@ -139,6 +153,23 @@ def _path_for(op: Operation, record: Record, task: TaskSpec) -> str:
     if record.kind == "summary":
         return "output_only"
     return "learned" if op.is_model else "reference"
+
+
+def _archive_task(store: Store, task: TaskSpec, scratch: Path) -> str:
+    content = json.dumps(
+        task.model_dump(mode="json"), sort_keys=True, separators=(",", ":")
+    ).encode()
+    digest = hashlib.sha256(content).hexdigest()
+    path = store.root / "tasks" / f"{digest}.json"
+    path.parent.mkdir(exist_ok=True)
+    if path.exists():
+        if path.read_bytes() != content:
+            raise ReplayMismatch(f"{digest}: archived task digest mismatch")
+    else:
+        tmp = scratch / "task.json"
+        tmp.write_bytes(content)
+        os.replace(tmp, path)
+    return digest
 
 
 def _persist_run(store: Store, run: Run) -> None:
@@ -251,6 +282,8 @@ def execute(
     scratch = store.root / "tmp" / run_id
     scratch.mkdir(parents=True, exist_ok=True)
     base = dict(
+        schema_version=2,
+        task_hash=_archive_task(store, task, scratch),
         run_id=run_id,
         task_id=task.task_id,
         task_version=task.version,
@@ -313,15 +346,42 @@ def replay(store: Store, run_id: str, reg: dict[str, Operation]) -> Run:
         )
     from crossfade.tasks import load as load_task  # local import keeps runs.py free of paths
 
-    task = load_task(_task_path(prior.task_id, prior.task_version))
+    if prior.task_hash is None:  # schema v1 recorded the installed task's name and version only
+        task = load_task(_task_path(prior.task_id, prior.task_version))
+    else:
+        content = (store.root / "tasks" / f"{prior.task_hash}.json").read_bytes()
+        if hashlib.sha256(content).hexdigest() != prior.task_hash:
+            raise ReplayMismatch(f"{run_id}: archived task digest mismatch")
+        task = TaskSpec.model_validate_json(content)
+    if (task.task_id, task.version) != (prior.task_id, prior.task_version):
+        raise ReplayMismatch(f"{run_id}: task identity mismatch")
     record = store.get(prior.inputs[0])
     new = execute(store, task, op, record, prior.params, seed=prior.seed, attempt_of=run_id)
-    if prior.status == "succeeded" and new.status == "succeeded":
-        old_h = [store.get(o).byte_hash for o in prior.result.outputs]
-        new_h = [store.get(o).byte_hash for o in new.result.outputs]
-        if old_h != new_h:
-            raise ReplayMismatch(f"{run_id}: outputs differ under exact determinism")
+    if prior.status == "succeeded":
+        verify_exact_result(store, prior, new)
     return new
+
+
+def verify_exact_result(store: Store, prior: Run, new: Run) -> None:
+    """Verify the entire typed result, including ordered output record identities."""
+    ids = f"{prior.run_id} -> {new.run_id}"
+    if (
+        prior.status != "succeeded"
+        or new.status != "succeeded"
+        or not prior.result
+        or not new.result
+    ):
+        raise ReplayMismatch(f"{ids}: cannot verify results ({prior.status}, {new.status})")
+    before, after = prior.result.model_dump(mode="json"), new.result.model_dump(mode="json")
+    changed = [
+        k
+        for k in before
+        if json.dumps(before[k], sort_keys=True) != json.dumps(after[k], sort_keys=True)
+    ]
+    if changed:
+        raise ReplayMismatch(f"{ids}: exact result differs in {', '.join(changed)}")
+    for output in new.result.outputs:
+        store.get(output)
 
 
 def _task_path(task_id: str, version: str) -> str:

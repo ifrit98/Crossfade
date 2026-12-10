@@ -91,8 +91,9 @@ def main(argv: list[str] | None = None) -> int:
 
     reg = registry(a.config)
     if a.cmd == "replay":
-        _out(replay(store, a.run_id, reg).model_dump(mode="json"))
-        return 0
+        run = replay(store, a.run_id, reg)
+        _out(run.model_dump(mode="json"))
+        return 0 if run.status == "succeeded" else 1
     task, rec, op = load_task(a.task), store.get(a.record), reg[a.op]
     if a.cmd == "assess":
         res = _assess(op, task, rec, _params(a.params))

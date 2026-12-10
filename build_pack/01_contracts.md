@@ -161,9 +161,10 @@ One execution attempt and its result.
 
 ```python
 class Run(BaseModel):
-    schema_version: int = 1
+    schema_version: Literal[1, 2]        # new executions write 2
     run_id: str                          # "run_" + uuid4
     task_id: str; task_version: str
+    task_hash: str | None                # v2 requires SHA-256 of canonical executed task JSON
     op_id: str; op_version: str
     inputs: list[str]                    # record ids
     params: dict
@@ -194,7 +195,7 @@ class Result(BaseModel):
 
 **Publication order.** `execute()` writes output records first, then the run JSON, then the SQLite row, each via temp file and atomic rename. A crash between steps leaves output blobs without a run that references them, which `verify` reports as orphans; it never leaves a run that references missing outputs.
 
-**Replay.** `replay(run_id)` loads the run, re-resolves the op by `op_id` and `op_version`, re-executes with the same inputs, params and seed, and compares output bytes for equality when `determinism == "exact"`. It records a new run with `attempt_of = run_id` and `path` unchanged. Replay of an op whose `determinism` is anything else raises before executing and writes no run.
+**Replay.** A v2 run archives the validated task under `tasks/<task_hash>.json` before execution. Replay verifies that digest and resolves the recorded operation version, inputs, parameters, and seed. Legacy v1 runs require the installed task YAML. For an exact operation, replay of a successful run requires another successful run with the same complete typed result, including inline quantities, states, diagnostics and ordered output record IDs. Each output's bytes and semantic manifest are verified on read. A mismatch identifies the attempts and differing result fields. Each execution records `attempt_of` on the new attempt. A retry of a previously failed attempt returns its new status. Other determinism modes raise before executing.
 
 **Open: the tolerance comparison.** Which values replay compares for a `tolerance` op (output payloads or result quantities), and whether `tolerance` is absolute or relative. It blocks replay of the first op declaring `determinism = "tolerance"`; none exists in W0.
 

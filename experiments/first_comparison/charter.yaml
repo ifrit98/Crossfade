@@ -1,0 +1,7 @@
+scope: synthetic-engineering-v1
+rule: width_interval_vs_resolution_v1
+quantity: rms_width
+unit: ms
+operation: profile.weighted_rms_width
+operation_version: "0.1"
+comparison: categorical_agreement_all_roles
