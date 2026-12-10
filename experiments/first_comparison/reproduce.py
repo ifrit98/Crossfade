@@ -9,7 +9,7 @@ from pathlib import Path
 from crossfade.records import Store
 from crossfade.runs import Run, execute, load_run_task, verify_exact_result
 from experiments.first_comparison.ingest import ROLES, ingest
-from experiments.first_comparison.run import OP, Bundle, open_bundle, predict, software
+from experiments.first_comparison.run import Bundle, open_bundle, operation_for, predict, software
 
 
 def verify_software(bundle: Bundle) -> None:
@@ -62,6 +62,7 @@ def reproduce(directory: Path, out: Path, expected_sha256: str | None = None) ->
         if expected_sha256 is not None and expected_sha256 != seal:
             raise ValueError("bundle differs from the independently retained prediction digest")
         verify_software(bundle)
+        op = operation_for(bundle.charter)
         store = Store(out / "store")
         bindings = ingest(store, bundle.cases)
         for role in ROLES:
@@ -70,12 +71,12 @@ def reproduce(directory: Path, out: Path, expected_sha256: str | None = None) ->
             binding = bindings[role]
             if binding != prediction.binding or prior.inputs != [binding.profile]:
                 raise ValueError(f"{role}: source, input or role differs")
-            if (OP.op_id, OP.version) != (prior.op_id, prior.op_version):
+            if (op.op_id, op.version) != (prior.op_id, prior.op_version):
                 raise ValueError(f"{role}: operation version differs")
             new = execute(
                 store,
                 bundle.task,
-                OP,
+                op,
                 store.get(binding.profile),
                 prior.params,
                 seed=prior.seed,

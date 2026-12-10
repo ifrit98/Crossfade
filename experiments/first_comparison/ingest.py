@@ -27,8 +27,8 @@ class Profile(Strict):
     weight_unit: Literal["1", "1/s", "1/ms"]
     convention: Literal["linear_bin_energy", "density_per_time"]
     bin_widths: list[Positive] | None = None
-    resolution: Positive | None
-    width_uncertainty: Nonnegative | None
+    resolution: Positive | None = None
+    width_uncertainty: Nonnegative | None = None
 
     @model_validator(mode="after")
     def _sampling(self):

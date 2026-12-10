@@ -197,6 +197,8 @@ class Result(BaseModel):
 
 **Replay.** A v2 run archives the validated task under `tasks/<task_hash>.json` before execution. Replay verifies that digest and resolves the recorded operation version, inputs, parameters, and seed. Legacy v1 runs require the installed task YAML. For an exact operation, replay of a successful run requires another successful run with the same complete typed result, including inline quantities, states, diagnostics and ordered output record IDs. Each output's bytes and semantic manifest are verified on read. A mismatch identifies the attempts and differing result fields. Each execution records `attempt_of` on the new attempt. A retry of a previously failed attempt returns its new status. Other determinism modes raise before executing.
 
+In-place replay checks every original output before starting the worker. A missing original prevents replay from regenerating evidence during verification. Store verification checks each run's identity, its input and output record references, and each archived task's digest, task ID and version. A missing record puts its record ID in `mismatches`. A missing or invalid task snapshot puts the affected run ID there. The `verify` CLI exits nonzero when the report contains mismatches. Legacy v1 runs can be inspected without an installed copy of their task.
+
 **Open: the tolerance comparison.** Which values replay compares for a `tolerance` op (output payloads or result quantities), and whether `tolerance` is absolute or relative. It blocks replay of the first op declaring `determinism = "tolerance"`; none exists in W0.
 
 ---

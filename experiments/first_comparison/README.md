@@ -41,7 +41,7 @@ Read `replay/verification.json` for the original and new run ID for each role. T
     --out comparison.md
 ```
 
-Open `comparison.md` for each native reading, the candidate reading before evaluation, the resolution limit and links to the evidence. Omit `--reference` to exercise the missing-reference outcome. A declared exposure, a reference for another input, a broken seal or an unverified reproduction prevents adjudication.
+Open `comparison.md` for each native reading, the candidate reading before evaluation, the resolution limit and links to the evidence. A missing reference or a reading without a stated basis leaves that case inconclusive. Omit `--reference` to exercise the missing-reference outcome. A declared exposure, a reference for another input, a broken seal or an unverified reproduction prevents adjudication.
 
 ## What the fixture tests
 

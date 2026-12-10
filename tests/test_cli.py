@@ -152,6 +152,10 @@ def test_w0_at20_demo_sequence(tmp_path, capsys):
 
     assert main(["--store", store, "export", str(tmp_path / "out")]) == 0
     assert (tmp_path / "out" / "store.tar").exists()
+    capsys.readouterr()
+    (Path(store) / "tasks" / f"{srun['task_hash']}.json").unlink()
+    assert main(["--store", store, "verify"]) == 1
+    assert json.loads(capsys.readouterr().out)["mismatches"] == [srun["run_id"]]
 
 
 def test_no_network_imports():

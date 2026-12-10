@@ -79,8 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
     if a.cmd == "verify":
-        _out(store.verify())
-        return 0
+        report = store.verify()
+        _out(report)
+        return 1 if report["mismatches"] else 0
     if a.cmd == "export":
         out = Path(a.out_dir)
         out.mkdir(parents=True, exist_ok=True)

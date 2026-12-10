@@ -84,7 +84,7 @@ Pytest names follow `test_w0_atNN_<slug>`.
 | W0-AT-09 | A stored blob altered on disk | `get()` | Raises integrity error; replay refuses |
 | W0-AT-10 | A worker that raises after validation | Execute | Run persisted as `failed` with `error`; no result; outputs directory has no orphan referenced by a run |
 | W0-AT-11 | A worker killed between output write and run write | Execute | No run row exists; `verify` lists the orphan blob |
-| W0-AT-12 | A succeeded T0 run | Replay | New run with `attempt_of` set; outputs byte-identical (determinism `exact`) |
+| W0-AT-12 | A successful exact operation with a recorded input and result | Replay | Verify the original outputs before starting. The linked attempt must reproduce the complete typed result and ordered output record IDs, including inline-only answers. |
 | W0-AT-13 | A summary record | `import_summary` | Quantities have `origin = upstream_asserted`; upstream confidence is in `diagnostics`; `uncertainty.kind = not_applicable` |
 | W0-AT-14 | A summary record | Assess an op with precondition `has_phase` | `unsupported`, `missing = ["has_phase"]` |
 | W0-AT-15 | A record labeled C3 with `capabilities` lacking `has_source_reference` | Assess an op requiring it | `unsupported`; the label did not authorize |

@@ -488,7 +488,18 @@ def test_w0_at27_tolerance_replay_refuses_before_executing(store, golden_ms, mon
     assert store.db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 1
 
 
-def test_exact_replay_checks_inline_quantities_even_without_outputs(store):
+@pytest.mark.parametrize(
+    ("field", "replacement", "difference"),
+    [
+        ("value", 5.0, "quantities"),
+        ("origin", "computed", "quantities"),
+        ("answer", "abstained", "answer"),
+        ("applicability", "out_of_scope", "applicability"),
+    ],
+)
+def test_exact_replay_checks_inline_result_even_without_outputs(
+    store, field, replacement, difference
+):
     rec = store.put(
         {"assertions": [{"name": "value", "value": 4.0, "units": "ms"}]},
         {
@@ -500,9 +511,10 @@ def test_exact_replay_checks_inline_quantities_even_without_outputs(store):
     )
     first = execute(store, SUMMARY, REG["summary.import"], rec, {})
     assert first.result.outputs == []
-    first.result.quantities["value"].value += 1
+    target = first.result.quantities["value"] if difference == "quantities" else first.result
+    setattr(target, field, replacement)
     runs_mod._persist_run(store, first)
-    with pytest.raises(runs_mod.ReplayMismatch, match="quantities"):
+    with pytest.raises(runs_mod.ReplayMismatch, match=difference):
         replay(store, first.run_id, REG)
 
 
@@ -515,6 +527,38 @@ def test_exact_replay_checks_output_identity(store, golden_ms):
     runs_mod._persist_run(store, first)
     with pytest.raises(runs_mod.ReplayMismatch, match="outputs"):
         replay(store, first.run_id, REG)
+
+
+def test_w0_at09_replay_checks_original_outputs_before_reexecution(store, golden_ms):
+    original = execute(store, T0, T0_OP, store.put(golden_ms, profile_manifest()), {})
+    (output,) = original.result.outputs
+    (store.root / "records" / f"{output}.json").unlink()
+    assert store.verify()["mismatches"] == [output]
+    with pytest.raises(FileNotFoundError, match=output):
+        replay(store, original.run_id, REG)
+    assert [p.stem for p in (store.root / "runs").glob("*.json")] == [original.run_id]
+
+
+def test_w0_at09_replay_refuses_misidentified_run(store, golden_ms):
+    original = execute(store, T0, T0_OP, store.put(golden_ms, profile_manifest()), {})
+    path = store.root / "runs" / f"{original.run_id}.json"
+    data = json.loads(path.read_text())
+    data["run_id"] = "run_" + "0" * 32
+    path.write_text(json.dumps(data))
+    assert store.verify()["mismatches"] == [original.run_id]
+    with pytest.raises(runs_mod.ReplayMismatch, match="run identity"):
+        replay(store, original.run_id, REG)
+
+
+@pytest.mark.parametrize("damage", ["missing", "changed"])
+def test_w0_at09_verify_reports_broken_task_snapshot(store, golden_ms, damage):
+    original = execute(store, T0, T0_OP, store.put(golden_ms, profile_manifest()), {})
+    snapshot = store.root / "tasks" / f"{original.task_hash}.json"
+    if damage == "missing":
+        snapshot.unlink()
+    else:
+        snapshot.write_text("{}")
+    assert store.verify()["mismatches"] == [original.run_id]
 
 
 def test_replay_loads_the_executed_task_and_checks_its_digest(store, golden_ms, monkeypatch):

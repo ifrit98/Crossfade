@@ -96,8 +96,13 @@ def assess(op: Operation, task: TaskSpec, record: Record, params: dict[str, Any]
 def registry(config_path: Path | str) -> dict[str, Operation]:
     """Import every listed pack, check its API version, collect its operations. Fails whole."""
     cfg = tomllib.loads(Path(config_path).read_text())
+    return registered_operations(cfg.get("packs", {}).get("list", []))
+
+
+def registered_operations(pack_names: list[str]) -> dict[str, Operation]:
+    """Resolve an explicit pack list under the same API and operation checks as the CLI."""
     ops: dict[str, Operation] = {}
-    for modname in cfg.get("packs", {}).get("list", []):
+    for modname in pack_names:
         try:
             mod = importlib.import_module(modname)
         except Exception as e:  # any import failure fails the whole registry

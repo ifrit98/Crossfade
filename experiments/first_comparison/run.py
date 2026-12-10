@@ -18,6 +18,7 @@ from packaging.utils import canonicalize_name
 
 import crossfade
 import packs.profile_fixture
+from crossfade.packs import Operation, registered_operations
 from crossfade.records import Store
 from crossfade.runs import Run, execute
 from crossfade.tasks import TaskSpec
@@ -26,7 +27,6 @@ from experiments.first_comparison.ingest import ROLES, Binding, Cases, Strict, i
 
 HERE = Path(__file__).resolve().parent
 TASK_PATH = HERE.parents[1] / "tasks" / "profile.weighted_rms_width.v0.1.yaml"
-OP = packs.profile_fixture.OPERATIONS[0]
 
 
 class Charter(Strict):
@@ -37,6 +37,13 @@ class Charter(Strict):
     operation: Literal["profile.weighted_rms_width"]
     operation_version: Literal["0.1"]
     comparison: Literal["categorical_agreement_all_roles"]
+
+
+def operation_for(charter: Charter) -> Operation:
+    op = registered_operations(["packs.profile_fixture"])[charter.operation]
+    if op.version != charter.operation_version or op.determinism != "exact":
+        raise ValueError("fixture requires the chartered operation version and exact determinism")
+    return op
 
 
 class Prediction(Strict):
@@ -132,8 +139,7 @@ def build(cases_path: Path, charter_path: Path, store_path: Path, out: Path) -> 
     cases = Cases.model_validate(yaml.safe_load(cases_path.read_text()))
     charter = Charter.model_validate(yaml.safe_load(charter_path.read_text()))
     task = load_task(TASK_PATH)
-    if (OP.op_id, OP.version) != (charter.operation, charter.operation_version):
-        raise ValueError("installed operation differs from charter")
+    op = operation_for(charter)
     store_path, out = store_path.resolve(), out.resolve()
     if store_path == out or store_path in out.parents or out in store_path.parents:
         raise ValueError("choose separate store and bundle directories")
@@ -146,7 +152,7 @@ def build(cases_path: Path, charter_path: Path, store_path: Path, out: Path) -> 
         predictions = {}
         for role in ROLES:
             b = bindings[role]
-            attempt = execute(store, task, OP, store.get(b.profile), {}, seed=0)
+            attempt = execute(store, task, op, store.get(b.profile), {}, seed=0)
             predictions[role] = predict(attempt, b, charter)
             for output in attempt.result.outputs:
                 store.get(output)

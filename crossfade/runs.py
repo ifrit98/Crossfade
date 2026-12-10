@@ -329,7 +329,10 @@ def execute(
 
 
 def load_run(store: Store, run_id: str) -> Run:
-    return Run.model_validate_json((store.root / "runs" / f"{run_id}.json").read_text())
+    run = Run.model_validate_json((store.root / "runs" / f"{run_id}.json").read_bytes())
+    if run.run_id != run_id:
+        raise ReplayMismatch(f"{run_id}: stored run identity differs ({run.run_id})")
+    return run
 
 
 def load_run_task(store: Store, run: Run) -> TaskSpec:
@@ -362,6 +365,9 @@ def replay(store: Store, run_id: str, reg: dict[str, Operation]) -> Run:
         )
     task = load_run_task(store, prior)
     record = store.get(prior.inputs[0])
+    if prior.status == "succeeded" and prior.result:
+        for output in prior.result.outputs:
+            store.get(output)
     new = execute(store, task, op, record, prior.params, seed=prior.seed, attempt_of=run_id)
     if prior.status == "succeeded":
         verify_exact_result(store, prior, new)

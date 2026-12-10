@@ -22,7 +22,7 @@ from experiments.first_comparison.run import case_digest, digest, open_bundle
 class Reference(Strict):
     case_sha256: str
     reading: Literal["resolved", "below_resolution", "insufficient"]
-    basis: str
+    basis: str | None = None
 
 
 class Evaluation(Strict):
@@ -61,8 +61,6 @@ def render(
             ):
                 raise ValueError(f"invalid evaluation: {role} attempt mismatch")
             new = load_run(store, ids["replayed"])
-            if new.run_id != ids["replayed"]:
-                raise ValueError(f"invalid evaluation: {role} run identity mismatch")
             for record_id in [p.binding.profile, *p.binding.parents]:
                 store.get(record_id)
             verify_attempt(store, bundle, role, new)
@@ -91,7 +89,13 @@ def render(
         ref = refs.get(role)
         if ref and ref.case_sha256 != case_digest(bundle.cases, role):
             raise ValueError(f"invalid evaluation: reference for {role} belongs to different input")
-        if not ref or ref.reading == "insufficient" or p.reading == "indeterminate":
+        basis = (ref.basis or "").strip() if ref else ""
+        if (
+            ref is None
+            or not basis
+            or ref.reading == "insufficient"
+            or p.reading == "indeterminate"
+        ):
             verdict = "inconclusive"
         elif ref.reading == p.reading:
             verdict = "agrees"
@@ -103,7 +107,7 @@ def render(
         result = f"{q.value:g} {q.units}" if q else "unavailable"
         resolution = f"{res:g} ms" if res is not None else "unavailable"
         uncertainty = f"±{unc:g} ms" if unc is not None else "unavailable"
-        native = f"{ref.reading}. {_cell(ref.basis)}" if ref else "unavailable"
+        native = f"{ref.reading}. {_cell(basis) or 'basis unavailable'}" if ref else "unavailable"
         rows.append(
             f"| {role} | {result} ({p.run.result.answer}) | {resolution} | {uncertainty} "
             f"| {p.reading}. {p.reason} | {native} | {verdict} |"
