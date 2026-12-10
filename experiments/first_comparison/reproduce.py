@@ -7,9 +7,20 @@ import json
 from pathlib import Path
 
 from crossfade.records import Store
-from crossfade.runs import Run, execute, verify_exact_result
+from crossfade.runs import Run, execute, load_run_task, verify_exact_result
 from experiments.first_comparison.ingest import ROLES, ingest
 from experiments.first_comparison.run import OP, Bundle, open_bundle, predict, software
+
+
+def verify_software(bundle: Bundle) -> None:
+    installed = software()
+    differences = sorted(
+        k
+        for k in installed.keys() | bundle.software.keys()
+        if installed.get(k) != bundle.software.get(k)
+    )
+    if differences:
+        raise ValueError(f"software differs: {', '.join(differences)}")
 
 
 def verify_attempt(store: Store, bundle: Bundle, role: str, new: Run) -> None:
@@ -17,6 +28,8 @@ def verify_attempt(store: Store, bundle: Bundle, role: str, new: Run) -> None:
     prior = prediction.run
     if new.attempt_of != prior.run_id or new.run_id == prior.run_id:
         raise ValueError(f"{role}: replay attempt has the wrong original run")
+    if load_run_task(store, new) != bundle.task:
+        raise ValueError(f"{role}: replay task differs from the sealed task")
     for field in (
         "task_id",
         "task_version",
@@ -48,10 +61,7 @@ def reproduce(directory: Path, out: Path, expected_sha256: str | None = None) ->
         check["prediction_sha256"] = seal
         if expected_sha256 is not None and expected_sha256 != seal:
             raise ValueError("bundle differs from the independently retained prediction digest")
-        installed = software()
-        differences = [k for k in installed if installed[k] != bundle.software.get(k)]
-        if differences:
-            raise ValueError(f"software differs: {', '.join(differences)}")
+        verify_software(bundle)
         store = Store(out / "store")
         bindings = ingest(store, bundle.cases)
         for role in ROLES:

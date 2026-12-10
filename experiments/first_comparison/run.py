@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import platform
+import re
 from importlib import metadata
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -87,7 +88,7 @@ def software() -> dict:
                 req.marker.evaluate({"extra": extra}) for extra in ("", *requirement.extras)
             ):
                 pending.append(req)
-    files = {}
+    files = {"packs/__init__.py": digest(Path(packs.__file__).read_bytes())}
     for prefix, root in [
         ("crossfade", Path(crossfade.__file__).parent),
         ("packs/profile_fixture", Path(packs.profile_fixture.__file__).parent),
@@ -179,6 +180,12 @@ def open_bundle(directory: Path) -> tuple[Bundle, str]:
     bundle = Bundle.model_validate_json(content)
     if set(bundle.predictions) != set(ROLES):
         raise ValueError("missing or unexpected prediction roles")
+    originals = set()
+    for role in ROLES:
+        run_id = bundle.predictions[role].run.run_id
+        if not re.fullmatch("run_[0-9a-f]{32}", run_id) or run_id in originals:
+            raise ValueError(f"{role}: invalid or repeated original run ID")
+        originals.add(run_id)
     return bundle, seal
 
 

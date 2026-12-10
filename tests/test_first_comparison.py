@@ -8,6 +8,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
+import packs
 from crossfade import runs
 from crossfade.runs import ReplayMismatch
 from experiments.first_comparison import ingest, report, reproduce, run
@@ -37,6 +38,31 @@ def test_fixture_ingest_units_convention_and_lineage(store):
     data["cases"][1] = data["cases"][0]
     with pytest.raises(ValidationError, match="roles"):
         ingest.Cases.model_validate(data)
+
+
+def test_density_profiles_in_seconds_and_milliseconds_give_same_width(store):
+    data = cases_data()
+    b = data["cases"][1]
+    b["width_uncertainty"] = 0.0001
+    seconds = ingest.ingest(store, ingest.Cases.model_validate(data))["B"]
+    b.update(
+        time_unit="ms",
+        delay=[0, 6],
+        bin_widths=[2, 4],
+        weight=[0.5, 0.25],
+        weight_unit="1/ms",
+        resolution=1,
+        width_uncertainty=0.1,
+    )
+    millis = ingest.ingest(store, ingest.Cases.model_validate(data))["B"]
+    assert seconds.source != millis.source
+    assert seconds.resolution_ms == millis.resolution_ms == 1
+    assert seconds.width_uncertainty_ms == millis.width_uncertainty_ms == 0.1
+    task = run.load_task(run.TASK_PATH)
+    for binding in (seconds, millis):
+        attempt = runs.execute(store, task, run.OP, store.get(binding.profile), {})
+        width = attempt.result.quantities["rms_width"]
+        assert width.value == 3 and width.units == "ms"
 
 
 @pytest.fixture(scope="module")
@@ -132,6 +158,39 @@ def test_fixture_requires_matching_software(handoff, tmp_path, monkeypatch):
     monkeypatch.setattr(reproduce, "software", lambda: {"distributions": {"numpy": "changed"}})
     with pytest.raises(ValueError, match="software differs: distributions"):
         reproduce.reproduce(handoff[1], tmp_path / "repro")
+    with pytest.raises(ValueError, match="software differs: distributions"):
+        report.render(handoff[1], tmp_path / "repro", None)
+
+
+def test_software_identifies_pack_initializer(tmp_path, monkeypatch):
+    before = run.software()
+    changed = tmp_path / "__init__.py"
+    changed.write_text("# changed parent package")
+    monkeypatch.setattr(packs, "__file__", str(changed))
+    assert run.software()["source_sha256"] != before["source_sha256"]
+
+
+def test_fixture_rejects_shared_original_run_id(handoff, tmp_path):
+    bundle = tmp_path / "bundle"
+    shutil.copytree(handoff[1], bundle)
+    path = bundle / "predictions.json"
+    data = json.loads(path.read_text())
+    original = data["predictions"]["A"]["run"]["run_id"]
+    data["predictions"]["B"]["run"]["run_id"] = original
+    path.write_text(json.dumps(data))
+    (bundle / "predictions.sha256").write_text(hashlib.sha256(path.read_bytes()).hexdigest())
+    with pytest.raises(ValueError, match="B:.*original run"):
+        reproduce.reproduce(bundle, tmp_path / "repro")
+
+
+def test_report_requires_intact_replay_task(handoff, tmp_path):
+    bundle = handoff[1]
+    replay_dir = tmp_path / "repro"
+    reproduce.reproduce(bundle, replay_dir)
+    (task,) = (replay_dir / "store" / "tasks").glob("*.json")
+    task.write_text("{}")
+    with pytest.raises(ReplayMismatch, match="task digest"):
+        report.render(bundle, replay_dir, HERE / "evaluation" / "synthetic.yaml")
 
 
 def test_fixture_tampered_seal_and_role(handoff, tmp_path):

@@ -332,6 +332,22 @@ def load_run(store: Store, run_id: str) -> Run:
     return Run.model_validate_json((store.root / "runs" / f"{run_id}.json").read_text())
 
 
+def load_run_task(store: Store, run: Run) -> TaskSpec:
+    """Resolve the executed task, checking its identity and the v2 snapshot digest."""
+    if run.task_hash is None:  # schema v1 recorded the installed task's name and version only
+        from crossfade.tasks import load
+
+        task = load(_task_path(run.task_id, run.task_version))
+    else:
+        content = (store.root / "tasks" / f"{run.task_hash}.json").read_bytes()
+        if hashlib.sha256(content).hexdigest() != run.task_hash:
+            raise ReplayMismatch(f"{run.run_id}: archived task digest mismatch")
+        task = TaskSpec.model_validate_json(content)
+    if (task.task_id, task.version) != (run.task_id, run.task_version):
+        raise ReplayMismatch(f"{run.run_id}: task identity mismatch")
+    return task
+
+
 def replay(store: Store, run_id: str, reg: dict[str, Operation]) -> Run:
     """Re-execute with the same inputs, params and seed; compare outputs by the op's contract.
     Only exact replay is defined: an op of any other determinism is refused before it runs."""
@@ -344,17 +360,7 @@ def replay(store: Store, run_id: str, reg: dict[str, Operation]) -> Run:
             f"{prior.op_id}: determinism {op.determinism!r}: the tolerance comparison is not "
             "defined yet (open in PRD-W0), so the run is not replayed"
         )
-    from crossfade.tasks import load as load_task  # local import keeps runs.py free of paths
-
-    if prior.task_hash is None:  # schema v1 recorded the installed task's name and version only
-        task = load_task(_task_path(prior.task_id, prior.task_version))
-    else:
-        content = (store.root / "tasks" / f"{prior.task_hash}.json").read_bytes()
-        if hashlib.sha256(content).hexdigest() != prior.task_hash:
-            raise ReplayMismatch(f"{run_id}: archived task digest mismatch")
-        task = TaskSpec.model_validate_json(content)
-    if (task.task_id, task.version) != (prior.task_id, prior.task_version):
-        raise ReplayMismatch(f"{run_id}: task identity mismatch")
+    task = load_run_task(store, prior)
     record = store.get(prior.inputs[0])
     new = execute(store, task, op, record, prior.params, seed=prior.seed, attempt_of=run_id)
     if prior.status == "succeeded":

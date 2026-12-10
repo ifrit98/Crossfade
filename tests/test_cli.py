@@ -158,3 +158,20 @@ def test_no_network_imports():
     src = "".join(p.read_text() for p in (ROOT / "crossfade").glob("*.py"))
     for mod in ("requests", "urllib", "http.client", "socket", "httpx"):
         assert f"import {mod}" not in src and f"from {mod}" not in src
+
+
+def test_replay_cli_returns_failure_for_failed_retry(store, golden_ms, capsys, monkeypatch):
+    from conftest import profile_manifest
+
+    from crossfade import runs
+    from crossfade.packs import registry
+    from crossfade.tasks import load
+
+    cfg = ROOT / "crossfade.toml"
+    op = registry(cfg)["profile.weighted_rms_width"]
+    task = load(ROOT / "tasks" / "profile.weighted_rms_width.v0.1.yaml")
+    monkeypatch.setattr(runs, "_work", lambda *args: (None, "worker failed"))
+    first = runs.execute(store, task, op, store.put(golden_ms, profile_manifest()), {})
+    assert main(["--store", str(store.root), "--config", str(cfg), "replay", first.run_id]) == 1
+    output = json.loads(capsys.readouterr().out)
+    assert output["status"] == "failed" and output["attempt_of"] == first.run_id

@@ -15,7 +15,7 @@ import yaml
 from crossfade.records import Store
 from crossfade.runs import load_run
 from experiments.first_comparison.ingest import ROLES, Profile, Strict
-from experiments.first_comparison.reproduce import verify_attempt
+from experiments.first_comparison.reproduce import verify_attempt, verify_software
 from experiments.first_comparison.run import case_digest, digest, open_bundle
 
 
@@ -40,6 +40,7 @@ def render(
     directory: Path, repro: Path, reference: Path | None, *, base: Path | None = None
 ) -> str:
     bundle, seal = open_bundle(directory)
+    verify_software(bundle)
     check = json.loads((repro / "verification.json").read_text())
     if (
         check.get("verified") is not True
