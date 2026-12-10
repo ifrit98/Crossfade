@@ -6,6 +6,8 @@ A capability-aware evidence and experiment platform for wave-propagation inferen
 
 | Document | Audience | What it is |
 | --- | --- | --- |
+| [First comparison brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | Choose two records, a shared interpretation, and a case where the analogy breaks |
+| [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | Run the frozen comparison, reproduce it, and judge the result against the native readings |
 | [Crossfade in Two Pages](docs/Crossfade-in-Two-Pages.md) | Signals experts | The physics, the choices, and how the ML and LLM pieces fit, in about 1,400 words |
 | [Crossfade Technical Spec](docs/Crossfade-Technical-Spec.md) | Engineers and reviewers | v0.3 of the full specification: contracts, architecture, evaluation protocol, build slices, open questions, sources |
 | [Build pack v0.3](build_pack/README.md) | Implementers | Meta-architecture, the five contracts, repo layout, evaluation protocol, slices W0 to W3, decision register, PRDs, templates |
@@ -17,16 +19,16 @@ A capability-aware evidence and experiment platform for wave-propagation inferen
 ## Layout
 
 ```
-docs/          the two markdown documents above; docs/tex/ holds the LaTeX sources (math-core.tex is shared by both PDFs)
+docs/          technical spec, engineer briefs, build plans, and LaTeX sources in docs/tex/
 build_pack/    build pack v0.3, the implementation record for the spec
 archive/       how we got here: the transcript, the two original plans, the synthesis,
                the v0.2 review and responses, the superseded v0.2 build pack, the v0.1 spec export
-crossfade/     the package (W0 workbench, in progress on a branch)
+crossfade/     the W0 workbench package on main
 ```
 
 ## Status
 
-Specification complete through v0.3. The W0 workbench slice is being drafted; the first scientific task (W1) is waiting on two answers from the sonar lead, listed at the end of both documents. Architecture may change after the signals lead's review.
+W0 is merged on `main`. The next milestone is one reproducible two-domain comparison selected by the Signals Engineer. The result will inform the W1 and W2 research decisions. The [internal AI tooling proposal](build_pack/prds/PRD-internal-ai-tools.md) has separate users, sponsorship, and acceptance criteria.
 
 ## Running the W0 workbench
 
