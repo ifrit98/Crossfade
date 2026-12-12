@@ -1,5 +1,9 @@
 # Reproduce the synthetic comparison
 
+**Received a paired reviewer packet?** Follow the [reviewer guide](reviewer/README.md) inside your extracted folder. Stop here until you have written your first impressions. The rest of this page includes the fixture answers.
+
+**Preparing a handoff?** Use the [sender checklist](send-review.md) to keep the two sealed bundles and the independent checksums separate.
+
 This rehearsal exercises the handoff the Signals Engineer will review. A and B are constructed delay profiles. The counterexample reuses A's samples with a different declared resolution. Two observations produce three runs.
 
 ## Prepare the checkout

@@ -1,5 +1,7 @@
 # Crossfade
 
+**Reviewing a delivered replay?** Start with the [packet guide](experiments/first_comparison/reviewer/README.md) in your extracted folder. Save the results below for after your first reading.
+
 Crossfade asks when an interpretation from one wave-propagation measurement carries over to another. The current workbench preserves supplied profiles, computes a shared descriptor, and lets a colleague replay the result and inspect the evidence. Learned transfer is a research question for a later trial.
 
 ## Status
