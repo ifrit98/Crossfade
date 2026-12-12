@@ -27,6 +27,8 @@ Without the key, both reports are inconclusive. Each rehearsal uses two construc
 | [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | See what the rehearsals cover and what still needs approval, independent replay and native evidence |
 | [Synthetic comparison handoff](experiments/first_comparison/README.md) | Implementer and independent reviewer | Run two constructed profiles and a dependent control, replay from a sealed bundle, and inspect a side-by-side report |
 
+The [rehearsal checks](experiments/first_comparison/rehearsal-checks.md) show how to verify the arithmetic independently, assess possible duplicate observations and handle a broken seal or exposed reference.
+
 ### Design references
 
 The specification, explainers and diagrams describe a broader proposed system. See the [implemented layout and CLI](build_pack/02_repo_layout.md) for what runs today.

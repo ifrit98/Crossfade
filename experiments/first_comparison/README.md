@@ -99,6 +99,8 @@ Open `comparison.md` for the readings, resolution limits and evidence. Follow th
 - The optional evaluation field `uncertainty_ms` describes the reference width's absolute uncertainty. The report displays it alongside its basis and labels an absent value unavailable. Only the candidate's `width_uncertainty` enters the frozen reading rule. The supplied answer key checks arithmetic on the same samples.
 - The trusted operation receives the execution store, task and permitted profile. The runner accepts no reference file. Reference custody for a real trial requires separate control over the evaluation material. This checkout contains the public answer key for the rehearsal.
 
+See the [independent arithmetic, source matching and custody checks](rehearsal-checks.md) for the calculation, limits of the catalog evidence and recovery after a failed release.
+
 ## Signals Engineer handoff
 
 Use the [comparison brief](../../docs/two-domain-comparison-brief.md), [source plan](source-plan.md), [decision sheet](../../output/pdf/comparison-decision.pdf) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data.
