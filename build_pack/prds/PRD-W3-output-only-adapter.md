@@ -1,8 +1,8 @@
 # PRD-W3 — Output-only adapter for an existing system
 
-**Status:** Ready pending ADR-25: which system and which export format.
+**Conditional on ADR-25.** Identify the source system, export format and permission to use it. The [W0 summary fixture](PRD-W0-workbench.md) exercises assertion handling only.
 **Owner:** Core engineer. **Reviewers:** The owning program's engineer, sonar lead.
-**Dependencies:** W0 `Record` and `Run`. Independent of W1 and W2; runs in parallel.
+**Dependencies.** W0 `Record` and `Run`. This work can proceed independently of W1 and W2 once the export is available.
 **Contracts:** No new types. Adds `packs/<system>_export`.
 **Invariants:** CF-13, CF-20, CF-21.
 **Size budget:** 400 lines.

@@ -4,6 +4,8 @@ Kept nearly whole from the v0.2 pack, which was its best document, with four cha
 
 ## 1. Three levels of demonstration
 
+E0–E2 below describe evidence quality. The [first comparison plan](../docs/superpowers/plans/2026-12-09-two-domain-comparison.md#build-sequence) uses E0–E4 to number workflow steps. Both synthetic rehearsals exercise the contract fixture level, including when every workflow step runs successfully.
+
 | Level | What it shows | What it does not show |
 |---|---|---|
 | E0 Contract fixture | T0 computes a known property of a supplied profile; storage, units, capability handling, replay work | Anything about channels or transfer |

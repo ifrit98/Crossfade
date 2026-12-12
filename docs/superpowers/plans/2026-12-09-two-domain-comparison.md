@@ -1,25 +1,24 @@
 # First two-domain comparison implementation plan
 
-**Current Crossfade build priority · Draft for Signals Engineer review · December 9, 2026**
+**Draft for Signals Engineer review · December 9, 2026 · Updated December 12 after [PR #12](https://github.com/ifrit98/Crossfade/pull/12)**
 
 **Goal.** Take one interpretation the engineer trusts on an acoustic channel record, apply it to a second domain under a rule fixed in advance, and identify where that interpretation holds or breaks. The deliverable is a side-by-side case report that a colleague can reproduce and challenge. [One-page comparison brief](../../two-domain-comparison-brief.md) · [Transcript review](../../../reviews/2026-12-09-signals-engineer-intent.md)
 
 **Architecture.** Use W0's local store, single-record operations, typed results, and explicit registry. Run each approved observation separately. A small experiment script binds the roles A, B, and counterexample to immutable input and run IDs. A separate evaluation step joins the sealed predictions to the reference readings. This fits the existing Python, Pydantic, xarray/Zarr, SQLite, pytest, and Ruff stack.
 
-**Starting point.** The rehearsal builds on W0 at `8bb0629`. W0 computes a weighted width on a supplied point-weight profile. Estimating a profile from a raw recording requires a separate method and validation. [Reviewed implementation](https://github.com/ifrit98/Crossfade/tree/8bb0629d4ef445177b7441d84ea94a8330661333) · [W0 requirements](../../../build_pack/prds/PRD-W0-workbench.md)
+**Current decision.** The real comparison awaits the engineer's approval at E0. Use the [roadmap](../../../plans/implementation-order.md#before-the-signals-engineer-meeting) to prepare the evidence, source inventory and independent rehearsal. The [W0 workbench](../../../build_pack/prds/PRD-W0-workbench.md) computes a weighted width on supplied point weights. Estimating a profile from a raw recording requires a separate method and validation.
 
 ## Engineering rehearsal status
 
-The synthetic rehearsal exercises ingestion, sealing, exact replay and reporting. Its two constructed profiles and one dependent control test the software. The checkboxes below track the full comparison, including scientific acceptance on the real pair.
+Both [rehearsals](../../../experiments/first_comparison/README.md) use public arithmetic examples. The [case parser](../../../experiments/first_comparison/ingest.py) and [frozen rule](../../../experiments/first_comparison/charter.yaml) are scoped to `synthetic-engineering-v1`. The control reuses A with a different declared resolution. Keep these fixtures intact. An approved real comparison needs its own dated charter, authorized inputs and tests for the agreed conventions.
 
-| Stage | Available for review | Still needs a person or real observations |
-| --- | --- | --- |
-| E0 | Charter worksheet and an executable fixture rule | The Signals Engineer selects the claim, authorized cases, limits and reference custodian. |
-| E1–E2 | Verified native and derived records, explicit role bindings and sealed predictions | Domain contributors establish the native conventions, resolution and uncertainty for the real inputs. |
-| E3 | Clean-directory replay with a recorded attempt per role and an integrity check | A second engineer follows the handoff and records what they reused, redid or needed help with. |
-| E4 | A fixture report exercises agreement, conflict, inconclusive evidence and invalid evaluation | The custodian releases the real readings and the Signals Engineer decides whether to repeat, revise or stop. |
-
-The [handoff instructions](../../../experiments/first_comparison/README.md) reproduce the engineering rehearsal. The E1–E4 acceptance tests share `tests/test_first_comparison.py`; run `python -m pytest -q tests/test_first_comparison.py tests/test_runs.py tests/test_cli.py` for the experiment and its W0 integration.
+| Implemented step | What the software demonstrates |
+| --- | --- |
+| E0 · [Worksheet](../../../experiments/first_comparison/charter.md) and example rule | The fixture compares the width interval with the declared resolution. Its numbers and decision rule have no scientific approval. |
+| E1 · [Ingestion](../../../experiments/first_comparison/ingest.py) | Preserve native samples and lineage. Convert supported densities using bin widths and reject missing units and ambiguous conventions. |
+| E2 · [Execution](../../../experiments/first_comparison/run.py) | Bind A, B and the dependent control to separate runs. Seal the inputs, task, predictions and software inventory without the answer key. |
+| E3 · [Reproduction](../../../experiments/first_comparison/reproduce.py) | Check the retained digest with `--expected-sha256`, verify the software and compare exact results including inline values. Keep attempt IDs and discrepancies. |
+| E4 · [Report](../../../experiments/first_comparison/report.py) | Without the key, both reports are inconclusive. With the key, the default supports the fixture claim. The [equal-width case](../../../experiments/first_comparison/README.md#same-width-different-profiles) stays inconclusive because the control cannot be resolved with confidence. |
 
 ## Experiment design
 
@@ -29,13 +28,13 @@ The [handoff instructions](../../../experiments/first_comparison/README.md) repr
 | Evidence | One approved source per domain with its native output, units, processing conventions, resolution, and provenance. Also select a misleading example. It may be an existing record or a documented alternate view of an input. A derived view retains its parent ID and counts as the same observation. The archived alternative is room acoustics and laboratory RF. Results apply to the pair actually used. [Alternative testbed](../../../archive/plan2.md#L428) |
 | Baseline and reference | Preserve each domain's ordinary reading and how it was obtained. Use the acoustic evidence to state the candidate rule. Collect the HF native reading before revealing the cross-domain output. Record whether the check is an independent measurement, simulator truth, or expert interpretation, and whether it shares data or processing with the candidate. |
 | What is fixed | Quantity definition and units, admissible weights and masks, interpretation rule, minimum metadata, resolution/uncertainty treatment, reference comparison rule, and expected behavior on the misleading case. The engineer sets any numerical bounds from the actual measurement. Record these in a dated charter before viewing held-out answers. |
-| Success criteria | **Engineering:** a second engineer reproduces the observations, computed quantities, decision, and evidence trail. **Scientific:** report supported for these cases, contradicted for these cases, or inconclusive, with a reason. Also record what work carried over to B. A negative or inconclusive finding can complete the experiment. |
+| Success criteria | A second engineer reproduces the observations, computed quantities, decision and evidence trail. The scientific report gives a reason for support, contradiction or an inconclusive finding on these cases. Also record what work carried over to B. A negative or inconclusive finding can complete the experiment. |
 
 A pair of records tests the applicability of one interpretation. Testing a learned representation's benefit would require a subsequent study with independent cases, held-out data, and a domain-only baseline. Equality of the two width values has no special significance.
 
 ## Build sequence
 
-Proposed paths below are relative to the implementation checkout. E0 is the first task. Synthetic fixtures can exercise E1–E3 while records or expert input are pending. Only the engineer-selected pair can answer the scientific question.
+E0–E4 here are workflow steps for one comparison. The [evaluation protocol](../../../build_pack/03_evaluation_protocol.md#1-three-levels-of-demonstration) uses E0–E2 for evidence levels. Completing all five steps on a synthetic fixture still gives only contract-level evidence.
 
 | Task | Depends on | Owner role | Exit evidence |
 | --- | --- | --- | --- |
@@ -47,46 +46,37 @@ Proposed paths below are relative to the implementation checkout. E0 is the firs
 
 ### E0 · Choose a claim the engineer would use
 
-- [ ] Use the [brief](../../two-domain-comparison-brief.md) to select the pair, direction, quantity, and counterexample. Capture the engineer's interpretation of A in their own terms. Ask what observation would change it. If the proposed comparison has little value, substitute a better one here.
-- [ ] Create `experiments/first_comparison/charter.md` and `cases.yaml`. The charter specifies one primary claim, decision rule, applicability limits, comparison criterion for each reference type, and the intended productivity observation. The case manifest records role, source locator, permission to use it, and reference custodian. Use opaque locators for private material.
-- [ ] Have the custodian record and version B's native reading and the expected handling of the counterexample separately from execution inputs. Define who sees each and when it can be unblinded. If the analyst already knows B's reference, record that exposure and call the exercise retrospective. A future blind trial needs fresh evidence.
-- [ ] **Gate:** A reviewer can tell what would support, contradict, or leave the claim inconclusive without seeing either computed answer. Missing data and unresolved thresholds stay explicit. If no suitable pair is available, report the data dependency and continue only with the labeled engineering fixture.
+- [ ] Use the [brief](../../two-domain-comparison-brief.md) to capture the engineer's interpretation of A in their own terms. Identify a disconfirming observation, a misleading case and a reusable judgment or processing step on B. Revise or defer the proposal if it lacks value.
+- [ ] Complete a dated copy of the [worksheet](../../../experiments/first_comparison/charter.md). Record permission and opaque source locators. Fix the rule, abstention conditions and criteria for support, contradiction and insufficient evidence before viewing B's answer. Keep unresolved bounds open.
+- [ ] Have the custodian separately version B's native reading and the expected control outcome. Record prior exposure, readers and release timing. Prior knowledge of B makes the exercise retrospective. A blind study would need fresh evidence.
 
-### E1 · Make two inspectable scientific records
+### E1 · Preserve the approved observations
 
-- [ ] Create `experiments/first_comparison/ingest.py` and `tests/test_first_comparison.py`. Use `Store.put` and `Store.get` to retain each native artifact and produce a derived record when a conversion is necessary. Record domain, source and parent IDs, original and canonical units, weight convention, window or acquisition settings, effective delay resolution, and known uncertainty. Label simulated and measured cases.
-- [ ] For the proposed descriptor, accept a supplied delay profile only when its delay axis and weights are interpretable. Distinguish linear energy per bin, density per unit delay, and logarithmic displays. Convert only with sufficient metadata and a recorded transformation. Missing bin widths for a density or an image with no axis calibration gets an explicit limitation. If only raw time series are available, return to E0 to select a trusted native profile or separately scope its derivation.
-- [ ] Test a physically equivalent profile expressed in two time units, an unknown weight convention, a missing unit, and a counterexample derived from A. Assert equivalent physical width in the first case, explicit refusal where the definition is unavailable, and preserved common lineage in the last case. `python -m pytest -q tests/test_first_comparison.py` should pass against synthetic fixtures.
+- [ ] Confirm native units, processing history, measurement or simulation basis, sampling, window, mask, effective resolution and known uncertainty. Record source IDs and any common parents. An alternate view remains the same observation.
+- [ ] Test the smallest ingest change justified by the approved sources. Preserve the originals through the W0 store and record each conversion. Require the appropriate bin widths for densities. Refuse uncalibrated images or ambiguous logarithmic displays. Return to E0 if only raw time series are available.
 
 ### E2 · Apply the frozen rule and seal the outputs
 
-- [ ] Create `experiments/first_comparison/run.py` with a single invocation for the experiment, `python -m experiments.first_comparison.run --cases CASES --charter CHARTER --store STORE --out BUNDLE`. It resolves the case records, runs the chosen task on each eligible case, and writes a manifest assigning roles to input IDs, run IDs, and source parents. Validate missing or repeated roles. Retain legitimate shared parents and flag dependence.
-- [ ] Use the existing `profile.weighted_rms_width` operation only for the point-weight convention it supports. For the RMS candidate, use its typed `rms_width` with its time unit. If no reference time was supplied, W0 may report a partial answer because normalized width was omitted. Record that status and assess the availability of the requested quantity separately. Keep physical spread, measurement resolution, and reference uncertainty as distinct fields. If E0 selects another descriptor, add an operation only after the engineer specifies its ordinary baseline and unit.
-- [ ] Give the worker an execution-only store containing the allowlisted source records and permitted metadata. Keep reviewer interpretations, generating truth, and expected outcomes in the custodian's separate evaluation files. Archive the canonical task, rule and parameters, input and output identities, executing pack and code identity, and the resolved dependency manifest beside the run bundle. Seal the prediction manifest with a digest before unblinding.
-- [ ] Add `tests/test_first_comparison.py`. Put a distinctive reference-only marker in the evaluation fixture and assert it is absent from worker inputs, store, and sealed output. Test role binding, an unavailable requested quantity, and propagation of a worker failure. `python -m pytest -q tests/test_first_comparison.py` should pass. A failed run is a delivery issue to repair or report separately from a scientific result.
+- [ ] Test role bindings, input eligibility and unavailable quantities against the approved design. Use `profile.weighted_rms_width` only on point weights. If normalized width is omitted for lack of a reference time, preserve the partial answer and assess the requested physical width separately. A different quantity needs a specified unit and native baseline.
+- [ ] Keep only permitted inputs and metadata in the execution store. Check that reference-only fields cannot enter the worker or bundle. Record inputs, run and output IDs, task, rule, parameters, code, pack and dependency versions. Retain the prediction digest separately before release. A worker failure stops evaluation.
 
 ### E3 · Check the meaning of replay
 
-- [ ] Create `experiments/first_comparison/reproduce.py` and `tests/test_first_comparison.py`. Offer `python -m experiments.first_comparison.reproduce --bundle BUNDLE --out REPRO`. Rehydrate the captured task and input records through the existing runner, in a fresh directory with the recorded software available. Resolve the task from the bundle, independent of its original filename. Verify the stored digests and fail explicitly if a dependency or source is unavailable.
-- [ ] Compare the requested inline quantities, units, origins, answer and applicability states, output record identities, case assignments, and frozen interpretation. Check the semantic payload of the comparison even if an operation produced zero output records. Preserve the replay attempt IDs and differences. An agreed numerical tolerance for judging the science belongs to E4. For this deterministic, pinned software replay use the exact contract.
-- [ ] Test moving the bundle and removing the original YAML, a changed inline value with identical output lists, and a unit or semantic manifest change with identical payload bytes. A second engineer follows `experiments/first_comparison/README.md` using only the bundle, the declared software, and authorized inputs. Record the command and outcome. `python -m pytest -q tests/test_first_comparison.py` should accept the unchanged case and identify each injected discrepancy.
-- [ ] Limit any core change to a defect these checks exercise. Cover a shared fix in `tests/test_runs.py` and update `build_pack/01_contracts.md` if the contract changes. The experiment bundle can supply a portable task and two independent input runs without introducing a new public framework.
+- [ ] Have a second engineer work from the sealed bundle, independently retained digest, matching software and authorized inputs in a clean directory. Record commands, attempt IDs and discrepancies. Check role assignments, inline values, units, origins, answer and applicability states, output identity and the frozen interpretation.
+- [ ] Resolve any mismatch before unblinding. Keep exact replay checks separate from the scientific agreement criterion. Record steps reused on B, rework, clarification and any observed effort using the [handoff record](../../../experiments/first_comparison/README.md#signals-engineer-handoff).
 
 ### E4 · Unblind and produce the decision record
 
-- [ ] Add `experiments/first_comparison/report.py` and `tests/test_first_comparison.py`. Combine the sealed outputs and the separately released references. Show A, B, and the counterexample side by side. Give each case its native reading and basis, shared-rule result and units, resolution, uncertainty, ambiguity, and links to run and source IDs. Describe what a domain expert could infer from each observation before seeing the reference.
-- [ ] Apply the E0 rubric. Record **supported for these cases** when the B interpretation meets its reference criterion and the misleading case is handled as predicted. Record **contradicted for these cases** when adequate, comparable evidence conflicts with the frozen prediction, including a spurious confident reading on the misleading case. Record **inconclusive** when resolution, missing metadata, or reference quality prevents adjudication. An expert reading can establish agreement with that expert. Record the strength of that evidence in the conclusion. A broken replay or leaked reference makes the evaluation invalid and sends it back to E2/E3.
-- [ ] Test each outcome on synthetic evaluation records, including a missing reference and a tampered prediction digest. Ask the second engineer what they reused, redid, or had to ask about on B. Record observed steps or elapsed effort if available. Publish the scoped result in the approved location, with shareable metadata in the repository.
-- [ ] **Decision:** the Signals Engineer chooses whether to repeat on independent records, change the quantity or conditions, or close the hypothesis. Reconcile the finding with the existing [W1 first-task PRD](../../../build_pack/prds/PRD-W1-first-task.md) and [W2 transfer charter](../../../build_pack/prds/PRD-W2-transfer-charter.md) before expanding either. W3 retains its independent requirement for a named export. Keep the [company AI tooling proposal](../../../build_pack/prds/PRD-internal-ai-tools.md) on its own sponsorship and acceptance path.
+- [ ] After verification, have the custodian release the versioned readings. Show A, B and the control side by side with native methods, shared-rule predictions, units, resolution, uncertainty, ambiguity and links to source and run IDs. Record how independent each check was. Agreement with one expert is scoped to that expert.
+- [ ] Apply the frozen rubric. Record **supported for these cases** when B meets the agreed criterion and the control behaves as predicted. Record **contradicted for these cases** for a comparable conflict, including unwarranted confidence on the control. Record **inconclusive** when missing evidence, resolution or reference quality prevents adjudication. A broken seal, failed replay or leaked reference invalidates the evaluation and requires engineering review.
+- [ ] Keep the charter, source locators, prediction digest, replay record and report in an approved location. The Signals Engineer decides whether to repeat on independent observations, revise the claim or stop. Reconcile that decision with the [conditional work on the roadmap](../../../plans/implementation-order.md#next-experiment).
 
 ## Verification for the implementer
 
-Run the focused tests as each task lands, then run the repository gate against the merged implementation. Include the new experiment scripts in the lint and format targets.
+Follow the [locked setup](../../../README.md#running-the-w0-workbench). From the checkout root, run the focused checks and then the [repository gate](../../../AGENTS.md).
 
 ```sh
-ruff check crossfade packs tests experiments/first_comparison
-ruff format --check crossfade packs tests experiments/first_comparison
-python -m pytest -q
+.venv/bin/python -m pytest -q tests/test_first_comparison.py tests/test_adversarial_comparison.py tests/test_runs.py tests/test_cli.py
 ```
 
-Retain the signed-off charter revision, authorized source locators, sealed prediction digest, clean-directory replay record, and adjudicated report together. The **first action** is the two-record discussion with the Signals Engineer. The first engineering change is the smallest ingest test that discussion justifies.
+Test each new behavior. Record any change to shared records, tasks, runs, results or CF rules in the [contracts](../../../build_pack/01_contracts.md) or the relevant slice PRD.

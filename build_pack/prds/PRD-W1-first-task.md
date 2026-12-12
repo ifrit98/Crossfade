@@ -1,8 +1,8 @@
 # PRD-W1 — First real task: delay spread and arrival count from simulated beam time series
 
-**Status:** Ready pending one sign-off: the sonar lead confirms the target quantity (ADR-10) and accepts the image-source simulator as the first generator (ADR-11). The PRD is written against the proposed answers so a yes is sufficient to start.
+**Proposed after the [first comparison decision](../../plans/implementation-order.md#next-experiment).** Revisit the target quantity (ADR-10) and simulator (ADR-11) with the sonar lead in light of the case report. Both choices remain open.
 **Owner:** Pack engineer with the sonar lead. **Reviewers:** Core engineer, numerical reviewer.
-**Dependencies:** W0 contracts. Runs alongside W0's last increments.
+**Dependencies.** W0 contracts, the [inference-time metadata inventory and native estimators](../05_decision_register.md#inputs-that-unblock-w1), including their known failure regimes.
 **Contracts:** Adds `Report`, `ExperimentSpec`, `SplitManifest`, `Claim` (section 01 §5); adds `bench.py`.
 **Invariants:** CF-14, CF-15, CF-17, CF-18, CF-19, CF-22, CF-24.
 **Size budget:** `packs/sonar_sim` 1200 lines including the simulator; `bench.py` 500 lines.
