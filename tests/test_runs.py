@@ -668,12 +668,40 @@ def test_w0_at13_no_usable_assertions_is_unsupported(store, assertions, reasons)
     assert run.result.diagnostics["reasons"] == reasons
 
 
-def test_w0_at13_replay_requires_original_summary_operation(store):
+def test_w0_at13_repeated_names_cannot_mix_values_and_confidence(store):
+    assertions = [
+        {"name": "range", "value": 12.5, "units": "km", "confidence": 0.7},
+        {"name": "ratio", "value": 2, "units": "1", "confidence": 0.8},
+        {"name": "range", "value": 5, "confidence": 0.1},
+    ]
+    rec = _summary(store, assertions)
+    run = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    assert run.result.answer == "partial"
+    assert set(run.result.quantities) == {"ratio"}
+    assert run.result.diagnostics["upstream_confidence"] == {"ratio": 0.8}
+    assert run.result.diagnostics["reasons"] == ["duplicate_name:range", "missing_units:range"]
+    assert store.load_payload(store.get(rec.id)) == {"assertions": assertions}
+    assert replay(store, run.run_id, REG).result == run.result
+
+
+def test_w0_at13_repeated_labeled_assertions_do_not_silently_overwrite(store):
+    rec = _summary(
+        store,
+        [{"name": "width", "value": 1, "units": "ms"}, {"name": "width", "value": 2, "units": "s"}],
+    )
+    run = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    assert run.result.answer == "unsupported"
+    assert run.result.quantities == {}
+    assert run.result.diagnostics["reasons"] == ["duplicate_name:width"]
+
+
+@pytest.mark.parametrize("old_version", ["0.1", "0.2"])
+def test_w0_at13_replay_requires_original_summary_operation(store, old_version):
     rec = _summary(store, [{"name": "ratio", "value": 1, "units": "1"}])
     run = execute(store, SUMMARY, REG["summary.import"], rec, {})
-    run.op_version = "0.1"
+    run.op_version = old_version
     runs_mod._persist_run(store, run)
-    with pytest.raises(runs_mod.ReplayMismatch, match="version .* != recorded 0.1"):
+    with pytest.raises(runs_mod.ReplayMismatch, match=f"version .* != recorded {old_version}"):
         replay(store, run.run_id, REG)
 
 

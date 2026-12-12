@@ -1,11 +1,16 @@
 #!/bin/sh
 # Exercise the public synthetic fixture only. Keep the two stores separate.
 set -eu
+unset CDPATH
 project=$(cd "$(dirname "$0")/../.." && pwd -P)
 python_bin="$project/.venv/bin/python"
 export PYTHONPATH="$project"
 
 work=${1:?usage: sh experiments/first_comparison/rehearse.sh NEW_DIRECTORY}
+case "$work" in
+    /*) ;;
+    *) work="$PWD/$work" ;;
+esac
 mkdir -- "$work"
 cd "$work"
 mkdir producer review

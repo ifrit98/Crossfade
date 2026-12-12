@@ -8,6 +8,7 @@ Both participants start at the root of a clean checkout of the same commit. Foll
 
 ```sh
 uv sync --locked --managed-python --extra dev
+.venv/bin/python -m pip check
 git rev-parse HEAD
 project="$(pwd -P)"
 python_bin="$project/.venv/bin/python"
@@ -45,7 +46,11 @@ Read `replay/verification.json` for the original and new run ID for each role. T
 
 ### Recover from a mismatch
 
-Compare the expected and installed values in `verification.json`. For a Python or package difference, use the producer's commit and repeat the locked sync in a fresh environment. For a `source_sha256` difference, check the named files against that commit, including any added or missing modules. A dirty producer checkout may require recovering the exact source bytes from the producer. A system or machine difference requires a matching host. Keep the failed attempt, start in a new review directory and reuse the original checksum. Editing the seal or bundle invalidates the check.
+Compare the expected and installed values in `verification.json`. Keep the failed attempt, start in a new review directory and reuse the original checksum. Editing the seal or bundle invalidates the check.
+
+- For a Python or package difference, use the producer's commit and repeat the locked sync in a fresh environment. Missing distribution metadata stops the inventory at the first affected package. If Python cannot import a required module, it may stop before creating a verification file. Check the terminal output and repeat the setup and dependency check above.
+- For a `source_sha256` difference, check the named files against that commit, including any added or missing modules. A dirty producer checkout may require recovering the exact source bytes from the producer.
+- A system or machine difference requires a matching host.
 
 ## Release the fixture reference and render the report
 

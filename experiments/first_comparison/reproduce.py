@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from importlib.metadata import PackageNotFoundError
 from pathlib import Path
 
 from crossfade.records import Store
@@ -26,7 +27,20 @@ def _software_differences(expected: dict, installed: dict, prefix: str = "") -> 
 
 
 def verify_software(bundle: Bundle) -> None:
-    differences = _software_differences(bundle.software, software())
+    try:
+        installed = software()
+    except PackageNotFoundError as error:
+        # Distribution discovery can stop before we have a complete inventory to compare.
+        versions = bundle.software.get("distributions", {})
+        name = error.name
+        want = (
+            repr(versions[name]) if isinstance(versions, dict) and name in versions else "<absent>"
+        )
+        raise ValueError(
+            f"software differs: distributions.{name}: expected {want}, "
+            "installed <metadata unavailable>"
+        ) from error
+    differences = _software_differences(bundle.software, installed)
     if differences:
         raise ValueError("software differs: " + "\n".join(differences))
 

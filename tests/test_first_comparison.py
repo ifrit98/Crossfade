@@ -328,6 +328,31 @@ def test_fixture_requires_matching_software(handoff, tmp_path, monkeypatch):
     assert str(report_error.value) == message
 
 
+def test_missing_distribution_metadata_stops_replay_before_execution(
+    handoff, tmp_path, monkeypatch
+):
+    bundle, _ = run.open_bundle(handoff[1])
+    expected = bundle.software["distributions"]["packaging"]
+    distribution = run.metadata.distribution
+
+    def missing_metadata(name):
+        if name == "packaging":
+            raise run.metadata.PackageNotFoundError(name)
+        return distribution(name)
+
+    monkeypatch.setattr(run.metadata, "distribution", missing_metadata)
+    out = tmp_path / "repro"
+    with pytest.raises(ValueError, match="software differs") as error:
+        reproduce.reproduce(handoff[1], out)
+    assert (
+        f"distributions.packaging: expected {expected!r}, installed <metadata unavailable>"
+        in str(error.value)
+    )
+    check = json.loads((out / "verification.json").read_text())
+    assert not check["verified"] and check["attempts"] == {} and not (out / "store").exists()
+    assert check["error"] == str(error.value)
+
+
 def test_software_identifies_pack_initializer(tmp_path, monkeypatch):
     before = run.software()
     changed = tmp_path / "__init__.py"

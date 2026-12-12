@@ -21,7 +21,9 @@ jobs:
           version: "0.13.5"
           enable-cache: false
       - name: Install the locked environment
-        run: uv sync --locked --managed-python --extra dev
+        run: |
+          uv sync --locked --managed-python --extra dev
+          .venv/bin/python -m pip check
       - name: Lint and check formatting
         run: |
           .venv/bin/ruff check crossfade packs tests experiments/first_comparison
@@ -30,7 +32,17 @@ jobs:
         run: .venv/bin/python -m pytest -q -o addopts= -ra
       - name: Rehearse the synthetic handoff outside the checkout
         run: |
-          work="$RUNNER_TEMP/comparison"
-          sh experiments/first_comparison/rehearse.sh "$work"
+          script="$PWD/experiments/first_comparison/rehearse.sh"
+          cd "$RUNNER_TEMP"
+          work="comparison rehearsal"
+          mkdir -p decoy/review
+          CDPATH="$PWD/decoy" sh "$script" "$work"
+          test ! -e decoy/review/replay
+          cmp "$work/prediction.sha256" "$work/review/bundle/predictions.sha256"
+          cmp "$work/producer/bundle/predictions.json" "$work/review/bundle/predictions.json"
           grep -F 'Fixture outcome — inconclusive.' "$work/review/blind.md"
           grep -F 'Fixture outcome — supported for these cases.' "$work/review/comparison.md"
+          if sh "$script" "$work"; then
+            echo "Rehearsal unexpectedly reused an existing directory"
+            exit 1
+          fi

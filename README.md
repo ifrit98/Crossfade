@@ -38,6 +38,7 @@ Use [uv](https://docs.astral.sh/uv/getting-started/installation/) from the check
 
 ```sh
 uv sync --locked --managed-python --extra dev
+.venv/bin/python -m pip check
 .venv/bin/ruff check crossfade packs tests experiments/first_comparison
 .venv/bin/ruff format --check crossfade packs tests experiments/first_comparison
 .venv/bin/python -m pytest -q

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from pydantic import BaseModel, ConfigDict
 
 from crossfade.packs import Assessment
@@ -14,7 +16,7 @@ class Params(BaseModel):
 
 class ImportSummary:
     op_id = "summary.import"
-    version = "0.2"
+    version = "0.3"
     preconditions = ["upstream_asserted"]
     params_model = Params
     transform_class = "none"
@@ -28,18 +30,23 @@ class ImportSummary:
         return Assessment(status="supported")
 
     def run(self, task, record, params, ctx) -> Result:
-        payload = ctx.store.load_payload(record)
+        assertions = ctx.store.load_payload(record).get("assertions", [])
+        # Both output maps are keyed by name. A repeated name cannot identify a source row.
+        counts = Counter(a["name"] for a in assertions)
+        reasons = [f"duplicate_name:{name}" for name, count in counts.items() if count > 1]
         q, conf = {}, {}
-        reasons = []
-        for a in payload.get("assertions", []):
+        for a in assertions:
             name = a["name"]
+            units = a.get("units")
+            has_units = isinstance(units, str) and bool(units.strip())
+            if not has_units:
+                reasons.append(f"missing_units:{name}")
+            if counts[name] > 1:
+                continue
             if "confidence" in a:
                 conf[name] = a["confidence"]
-            units = a.get("units")
-            if not isinstance(units, str) or not units.strip():
-                reasons.append(f"missing_units:{name}")
-                continue
-            q[name] = Quantity(value=float(a["value"]), units=units, origin="upstream_asserted")
+            if has_units:
+                q[name] = Quantity(value=float(a["value"]), units=units, origin="upstream_asserted")
 
         if not q:
             answer = "unsupported"

@@ -89,7 +89,7 @@ Use one reviewable change per task, splitting a task when its interface and migr
 
 ### T4 — Resolve two W0 contract discrepancies
 
-- [x] `summary.import` v0.2 preserves raw assertions and explicit dimensionless units. W0-AT-13 covers omitted quantities, named diagnostics, partial and unsupported answers, and replay under the recorded version.
+- [x] `summary.import` v0.3 preserves raw assertions and explicit dimensionless units. W0-AT-13 covers missing units, repeated names, confidence attribution, partial and unsupported answers, and replay under the recorded version.
 - [x] W0-F11 and W0-AT-19 now describe the existing structured descriptor payload and its test. The anchor omits a reconstructed array. Existing record IDs still apply.
 - [x] The W0 gate covers anchor reproduction and the separation of upstream confidence from computed uncertainty in `tests/test_runs.py` and `tests/test_records.py`.
 
