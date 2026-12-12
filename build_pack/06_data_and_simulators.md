@@ -2,6 +2,8 @@
 
 Nothing here is invented as available. Every candidate is marked with what must be verified before it is used. **[P]** throughout, with the independence and manifest requirements **[G]**.
 
+The [first comparison source plan](../experiments/first_comparison/source-plan.md) screens Purple and the Pameungpeuk–Bandung archives for a single interpretation check. Their catalog entries leave record selection and native evidence open. Section 2 below concerns later validation under ADR-24.
+
 ## 1. Simulators
 
 ### W1: sonar, in-house image-source waveguide
