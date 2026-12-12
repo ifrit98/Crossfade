@@ -56,6 +56,20 @@ cat "$work/review/comparison.md"
 
 The [handoff guide](experiments/first_comparison/README.md) explains how a second engineer can replay a sealed bundle and investigate software differences. The example uses the same samples twice to show how changing the declared resolution can change the reading.
 
+### What does a width leave out?
+
+The [adversarial rehearsal](experiments/first_comparison/README.md#same-width-different-profiles) shows how two different profiles can share a mean and RMS width. A second view of one profile tests when the rule should withhold a reading.
+
+```sh
+work="$(mktemp -d)/comparison"
+sh experiments/first_comparison/rehearse.sh "$work" adversarial
+echo "$work/review/walkthrough.html"
+```
+
+Open the printed path in a browser. The walkthrough works offline. Keep the review directory together for the evidence links. An **inconclusive** comparison is the expected result for this constructed example.
+
+### W0 CLI
+
 For a self-contained CLI demonstration, run the acceptance test from the repository root. It creates the example inputs and store in a temporary directory, then exercises ingest, assessment, execution, replay, inspection, verification and export.
 
 ```

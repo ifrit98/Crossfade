@@ -1,0 +1,23 @@
+# Constructed arithmetic examples only. All delays, resolutions and absolute
+# uncertainties are in ms. The control reuses A and changes only resolution.
+scope: synthetic-engineering-v1
+cases:
+  - role: A
+    time_unit: ms
+    delay: [0, 1, 2, 3, 4]
+    convention: linear_bin_energy
+    weight_unit: "1"
+    weight: [0, 4, 0, 4, 0]
+    resolution: 0.5
+    width_uncertainty: 0.1
+  - role: B
+    time_unit: ms
+    delay: [0, 1, 2, 3, 4]
+    convention: linear_bin_energy
+    weight_unit: "1"
+    weight: [1, 0, 6, 0, 1]
+    resolution: 0.5
+    width_uncertainty: 0.1
+  - role: counterexample
+    parent: A
+    resolution: 1

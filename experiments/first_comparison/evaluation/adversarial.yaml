@@ -1,0 +1,17 @@
+# Hand calculations for the constructed profiles. No independent physical reference.
+scope: synthetic-engineering-v1
+custodian: ADVERSARIAL_FIXTURE_ONLY
+reference_exposed_during_execution: false
+readings:
+  A:
+    case_sha256: 106bda95d2867134ed933df81906c627a0600d5b2941e5f0c6425d868028d0b9
+    reading: resolved
+    basis: Symmetry gives a mean of 2 ms. All weight lies 1 ms from the mean, so the RMS width is 1 ms. The lower bound of 0.9 ms exceeds 0.5 ms.
+  B:
+    case_sha256: 00c4b558522c5d976d384d1941f18dd614d9d8e6be2d64dbbbbc2a9d61986db0
+    reading: resolved
+    basis: Six of eight weight units sit at the 2 ms mean. The other two lie 2 ms away, so the variance is (2 × 4) / 8 = 1 ms². The same 1 ms width clears the same limit.
+  counterexample:
+    case_sha256: e016ab6c8697787a0574afbaa2ae3fc0bf091bf2985d106cffc2dac324c00128
+    reading: insufficient
+    basis: A's interval spans 0.9 to 1.1 ms. It includes widths on both sides of the 1 ms resolution, so withhold the reading.
