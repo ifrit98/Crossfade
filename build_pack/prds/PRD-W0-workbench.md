@@ -31,7 +31,11 @@ An engineer ingests a supplied delay-power profile, computes its weighted RMS wi
 
 ## Summary comparison task
 
-`task_id: summary.compare`, `version: 0.1`, `task_kind: comparison`. Input: a `Record` of kind `summary`, `payload_kind = structured`, carrying upstream assertions as a JSON list of `{name, value, units, confidence}`. The `summary_fixture` pack's single operation `import_summary` returns each assertion as a quantity with `origin = upstream_asserted` and leaves upstream confidence in `diagnostics`, not in `uncertainty`. A request to run any operation with precondition `has_phase` on this record is `unsupported` with `missing = ["has_phase"]`.
+`task_id: summary.compare`, `version: 0.1`, `task_kind: comparison`. A structured `summary` record carries an `assertions` list with a name, value, units and optional confidence per assertion. A request for an operation with precondition `has_phase` on this record is `unsupported` with `missing = ["has_phase"]`.
+
+**[G] Upstream units.** The `summary_fixture` operation `summary.import` v0.2 preserves the input and emits quantities with `origin = upstream_asserted` only for assertions with a nonblank unit string. Explicit `"1"` means dimensionless. At execution, each absent, null, non-string or blank unit omits that quantity and adds `missing_units:<name>` to `diagnostics.reasons` in input order. All supplied confidence values remain in `diagnostics.upstream_confidence`, including those for omitted assertions. Uncertainty stays `not_applicable`.
+
+The run succeeds with `answer = complete` when every assertion has units, `partial` for a mix, and `unsupported` when none can be returned. An empty list gives `unsupported` with reason `no_assertions`. Replaying a v0.1 import requires its original operation version.
 
 ## Functional requirements
 
@@ -85,7 +89,7 @@ Pytest names follow `test_w0_atNN_<slug>`.
 | W0-AT-10 | A worker that raises after validation | Execute | Run persisted as `failed` with `error`; no result; outputs directory has no orphan referenced by a run |
 | W0-AT-11 | A worker killed between output write and run write | Execute | No run row exists; `verify` lists the orphan blob |
 | W0-AT-12 | A successful exact operation with a recorded input and result | Replay | Verify the original outputs before starting. The linked attempt must reproduce the complete typed result and ordered output record IDs, including inline-only answers. |
-| W0-AT-13 | A summary record | `import_summary` | Quantities have `origin = upstream_asserted`; upstream confidence is in `diagnostics`; `uncertainty.kind = not_applicable` |
+| W0-AT-13 | Labeled, mixed, unlabeled and empty summaries | `summary.import` | Preserve explicit units, upstream origin and confidence. Omit and name unlabeled assertions. Verify complete, partial and unsupported answers, exact replay and refusal of a version mismatch. |
 | W0-AT-14 | A summary record | Assess an op with precondition `has_phase` | `unsupported`, `missing = ["has_phase"]` |
 | W0-AT-15 | A record labeled C3 with `capabilities` lacking `has_source_reference` | Assess an op requiring it | `unsupported`; the label did not authorize |
 | W0-AT-16 | A TaskSpec with an unknown field; a TaskSpec with a quantity lacking `canonical_kind` | Load | Both rejected with the field named |

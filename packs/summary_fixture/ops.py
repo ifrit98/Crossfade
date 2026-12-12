@@ -14,7 +14,7 @@ class Params(BaseModel):
 
 class ImportSummary:
     op_id = "summary.import"
-    version = "0.1"
+    version = "0.2"
     preconditions = ["upstream_asserted"]
     params_model = Params
     transform_class = "none"
@@ -30,16 +30,27 @@ class ImportSummary:
     def run(self, task, record, params, ctx) -> Result:
         payload = ctx.store.load_payload(record)
         q, conf = {}, {}
+        reasons = []
         for a in payload.get("assertions", []):
-            q[a["name"]] = Quantity(
-                value=float(a["value"]), units=str(a.get("units", "1")), origin="upstream_asserted"
-            )
+            name = a["name"]
             if "confidence" in a:
-                conf[a["name"]] = a["confidence"]
+                conf[name] = a["confidence"]
+            units = a.get("units")
+            if not isinstance(units, str) or not units.strip():
+                reasons.append(f"missing_units:{name}")
+                continue
+            q[name] = Quantity(value=float(a["value"]), units=units, origin="upstream_asserted")
+
+        if not q:
+            answer = "unsupported"
+            if not reasons:
+                reasons.append("no_assertions")
+        else:
+            answer = "partial" if reasons else "complete"
         return Result(
             quantities=q,
-            answer="complete" if q else "partial",
+            answer=answer,
             uncertainty=Uncertainty(kind="not_applicable"),
             forward_check=ForwardCheck(status="not_applicable"),
-            diagnostics={"upstream_confidence": conf},
+            diagnostics={"upstream_confidence": conf, "reasons": reasons},
         )

@@ -89,9 +89,9 @@ Use one reviewable change per task, splitting a task when its interface and migr
 
 ### T4 — Resolve two W0 contract discrepancies
 
-- [ ] Extend `tests/test_runs.py` with mixed and all-missing units on upstream assertions. In `packs/summary_fixture/ops.py` preserve the raw input, omit an unlabeled quantity, name it in diagnostics, and mark a mixed answer partial or a wholly unusable answer unsupported. An explicit dimensionless unit `"1"` stays valid. Version the changed operation.
+- [x] `summary.import` v0.2 preserves raw assertions and explicit dimensionless units. W0-AT-13 covers omitted quantities, named diagnostics, partial and unsupported answers, and replay under the recorded version.
 - [x] W0-F11 and W0-AT-19 now describe the existing structured descriptor payload and its test. The anchor omits a reconstructed array. Existing record IDs still apply.
-- [ ] Run `python -m pytest -q tests/test_runs.py tests/test_records.py`. Confirm the fixture still reproduces its anchor and upstream confidence stays separate from computed uncertainty.
+- [x] The W0 gate covers anchor reproduction and the separation of upstream confidence from computed uncertainty in `tests/test_runs.py` and `tests/test_records.py`.
 
 ### T5 — Bind named inputs and enforce field projection
 
