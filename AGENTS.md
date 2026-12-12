@@ -4,7 +4,7 @@ Conventions are in `HANDOFF.md`, "Conventions to keep". The gate uses the `.venv
 
 ```
 V="$(git rev-parse --path-format=absolute --git-common-dir)/../.venv/bin"
-$V/ruff check crossfade packs tests && $V/ruff format --check crossfade packs tests && $V/python -m pytest -q
+$V/ruff check crossfade packs tests experiments/first_comparison && $V/ruff format --check crossfade packs tests experiments/first_comparison && $V/python -m pytest -q
 ```
 
 ## Code Review Rules

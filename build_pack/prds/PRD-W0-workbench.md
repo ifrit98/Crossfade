@@ -1,6 +1,6 @@
 # PRD-W0 — Workbench: ingest, compute, replay, refuse
 
-**Status:** Ready to implement.
+**Status:** W0 merged. The [comparison rehearsal](../../experiments/first_comparison/README.md) exercises the updated replay contract.
 **Owner:** Core engineer. **Reviewers:** Sonar lead (T0 semantics), a second engineer (contracts).
 **Dependencies:** None.
 **Contracts:** `Record`, `TaskSpec`, `Operation`, `Run` (all of section 01 except `Report`).
@@ -21,7 +21,7 @@ An engineer ingests a supplied delay-power profile, computes its weighted RMS wi
 
 `task_id: profile.weighted_rms_width`, `version: 0.1`, `task_kind: transform`.
 
-**Input.** A `Record` of kind `representation`, `payload_kind = array`, with one coordinate `delay` (units of time) and one data variable `weight` (dimensionless, nonnegative point weights), an optional boolean mask `valid`, and a required parameter `reference_time` with units of time. Convention: point weights, not bin-integrated densities. A record declaring a different convention in `processing_history` is refused.
+**Input.** A `Record` of kind `representation`, `payload_kind = array`, with one coordinate `delay` (units of time), one data variable `weight` (dimensionless, nonnegative point weights) and an optional boolean mask `valid`. Only normalized width requires `reference_time` and its time unit. The operation requires the `point_weights` convention in `processing_history`. The comparison converts supported densities to point weights before calling T0.
 
 **Output quantities.** `mean_delay` (time), `rms_width` (time), `normalized_width` (1), `n_used` (1), `n_excluded` (1). Each with `origin = computed`, `canonical_kind = power_statistic` for the first three and `not_channel` for the counts. `uncertainty.kind = not_applicable`. `forward_check.status = not_applicable`. `applicability = in_scope` is permitted here and only here, because a deterministic transform on its declared input has no regime.
 
@@ -47,7 +47,7 @@ An engineer ingests a supplied delay-power profile, computes its weighted RMS wi
 | W0-F08 | A worker exception, an expired wall-clock limit or the worker's death produces `status = failed` with `error` set and no `result`; a retry is a new run with `attempt_of` | CF-11 |
 | W0-F09 | `runs.replay()` re-executes and compares by the op's determinism contract; it refuses a `tolerance` op until that comparison is defined | CF-10 |
 | W0-F10 | `Result` serialization uses the enum states; a deterministic op's uncertainty is `not_applicable` and never a number | CF-08, CF-09, CF-13 |
-| W0-F11 | `profile_fixture` returns an anchor estimate of kind `descriptors_only` with no payload | CF-07 |
+| W0-F11 | `profile_fixture` stores the computed scalar descriptors in a structured JSON payload. The `descriptors_only` anchor carries their units and definitions. | CF-07 |
 | W0-F12 | `cli` exposes ingest, inspect, assess, run, replay, export; each is one function call | — |
 
 ## Implementation notes (branch `w0-workbench`)
@@ -84,14 +84,14 @@ Pytest names follow `test_w0_atNN_<slug>`.
 | W0-AT-09 | A stored blob altered on disk | `get()` | Raises integrity error; replay refuses |
 | W0-AT-10 | A worker that raises after validation | Execute | Run persisted as `failed` with `error`; no result; outputs directory has no orphan referenced by a run |
 | W0-AT-11 | A worker killed between output write and run write | Execute | No run row exists; `verify` lists the orphan blob |
-| W0-AT-12 | A succeeded T0 run | Replay | New run with `attempt_of` set; outputs byte-identical (determinism `exact`) |
+| W0-AT-12 | A successful exact operation with a recorded input and result | Replay | Verify the original outputs before starting. The linked attempt must reproduce the complete typed result and ordered output record IDs, including inline-only answers. |
 | W0-AT-13 | A summary record | `import_summary` | Quantities have `origin = upstream_asserted`; upstream confidence is in `diagnostics`; `uncertainty.kind = not_applicable` |
 | W0-AT-14 | A summary record | Assess an op with precondition `has_phase` | `unsupported`, `missing = ["has_phase"]` |
 | W0-AT-15 | A record labeled C3 with `capabilities` lacking `has_source_reference` | Assess an op requiring it | `unsupported`; the label did not authorize |
 | W0-AT-16 | A TaskSpec with an unknown field; a TaskSpec with a quantity lacking `canonical_kind` | Load | Both rejected with the field named |
 | W0-AT-17 | `crossfade.toml` listing a pack with `CORE_API_VERSION = 2` | Registry | Fails whole, names the pack |
 | W0-AT-18 | A run requested with a param not in `params_model` | Assess | `unsupported`, names the param |
-| W0-AT-19 | The `profile_fixture` golden run | Inspect output record | `anchor.anchor_kind = descriptors_only`, `payload_ref` absent |
+| W0-AT-19 | The `profile_fixture` golden run | Inspect the output record and load its payload | `anchor.anchor_kind = descriptors_only`. The structured payload's `descriptors` map contains exactly the names and scalar values in `anchor.descriptors`. |
 | W0-AT-20 | Network disabled | Full demo sequence | Passes |
 | W0-AT-21 | Every registered op, every declared precondition | Conformance | `assess` refuses a record lacking that capability |
 | W0-AT-22 | A worker that never returns, `wall_seconds = 1` | Execute | Returns in under 10 s; run `failed`, `error` names the wall-clock limit; the child process is gone |

@@ -122,6 +122,12 @@ def test_verify_reports_orphan_blob(store, golden_ms):
     assert rec.payload_ref in report["orphans"]
 
 
+def test_verify_reports_missing_record_payload(store):
+    rec = store.put({}, {"kind": "summary", "source_system": "fixture", "capability_label": "C0"})
+    (store.root / rec.payload_ref).unlink()
+    assert store.verify()["mismatches"] == [rec.id]
+
+
 def _coord(units: str, **over) -> dict:
     return {"units": units, "dtype": "float64", "length": 2} | over
 

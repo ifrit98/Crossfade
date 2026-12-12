@@ -79,8 +79,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
     if a.cmd == "verify":
-        _out(store.verify())
-        return 0
+        report = store.verify()
+        _out(report)
+        return 1 if report["mismatches"] else 0
     if a.cmd == "export":
         out = Path(a.out_dir)
         out.mkdir(parents=True, exist_ok=True)
@@ -91,8 +92,9 @@ def main(argv: list[str] | None = None) -> int:
 
     reg = registry(a.config)
     if a.cmd == "replay":
-        _out(replay(store, a.run_id, reg).model_dump(mode="json"))
-        return 0
+        run = replay(store, a.run_id, reg)
+        _out(run.model_dump(mode="json"))
+        return 0 if run.status == "succeeded" else 1
     task, rec, op = load_task(a.task), store.get(a.record), reg[a.op]
     if a.cmd == "assess":
         res = _assess(op, task, rec, _params(a.params))

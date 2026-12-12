@@ -321,17 +321,34 @@ class Store:
         """Recompute every hash and id. Report mismatches, orphan blobs (no record references
         them), and orphan outputs (run outputs no published run references, as when the run was
         never published or failed after publishing them: CF-12)."""
+        from crossfade.runs import ReplayMismatch, load_run, load_run_task
+
         referenced: set[str] = set()
         mismatches: list[str] = []
         orphan_outputs: list[str] = []
         run_outputs: set[str] = set()
+        run_inputs: set[str] = set()
         for p in (self.root / "runs").glob("*.json"):
-            run_outputs.update((json.loads(p.read_text()).get("result") or {}).get("outputs", []))
-        for p in (self.root / "records").glob("*.json"):
-            rec = Record.model_validate_json(p.read_text())
-            referenced.add(rec.payload_ref)
-            if self._integrity(rec, p.stem):
+            try:
+                run = load_run(self, p.stem)
+                run_inputs.update(run.inputs)
+                if run.result:
+                    run_outputs.update(run.result.outputs)
+                if run.task_hash is not None:
+                    load_run_task(self, run)
+            except (OSError, ValueError, ReplayMismatch):
                 mismatches.append(p.stem)
+        records = list((self.root / "records").glob("*.json"))
+        mismatches.extend(sorted((run_inputs | run_outputs) - {p.stem for p in records}))
+        for p in records:
+            try:
+                rec = Record.model_validate_json(p.read_bytes())
+                referenced.add(rec.payload_ref)
+                if self._integrity(rec, p.stem):
+                    mismatches.append(p.stem)
+            except (OSError, ValueError):
+                mismatches.append(p.stem)
+                continue
             if rec.produced_by_run and rec.id not in run_outputs:
                 orphan_outputs.append(rec.id)
         orphans = [

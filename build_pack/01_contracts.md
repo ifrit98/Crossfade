@@ -14,7 +14,7 @@ class Record(BaseModel):
     id: str                              # "rec_" + sha256(byte_hash + manifest_hash)[:16]
     kind: Literal["observation", "representation", "anchor_estimate", "summary"]
     payload_kind: Literal["array", "structured"]
-    payload_ref: str                     # "blobs/<byte_hash>"
+    payload_ref: str                     # blobs/<byte_hash> for arrays, blobs/<byte_hash>.json for structured data
     byte_hash: str                       # sha256 of payload bytes (zarr: sorted chunk hashes; JSON: canonical bytes)
     manifest_hash: str                   # sha256 of the canonical stored JSON of every field except id, byte_hash, manifest_hash, ingested_at, payload_ref, produced_by_run
 
@@ -161,9 +161,10 @@ One execution attempt and its result.
 
 ```python
 class Run(BaseModel):
-    schema_version: int = 1
+    schema_version: Literal[1, 2]        # new executions write 2
     run_id: str                          # "run_" + uuid4
     task_id: str; task_version: str
+    task_hash: str | None                # v2 requires SHA-256 of canonical executed task JSON
     op_id: str; op_version: str
     inputs: list[str]                    # record ids
     params: dict
@@ -194,7 +195,9 @@ class Result(BaseModel):
 
 **Publication order.** `execute()` writes output records first, then the run JSON, then the SQLite row, each via temp file and atomic rename. A crash between steps leaves output blobs without a run that references them, which `verify` reports as orphans; it never leaves a run that references missing outputs.
 
-**Replay.** `replay(run_id)` loads the run, re-resolves the op by `op_id` and `op_version`, re-executes with the same inputs, params and seed, and compares output bytes for equality when `determinism == "exact"`. It records a new run with `attempt_of = run_id` and `path` unchanged. Replay of an op whose `determinism` is anything else raises before executing and writes no run.
+**Replay.** A v2 run archives the validated task under `tasks/<task_hash>.json` before execution. Replay verifies that digest and resolves the recorded operation version, inputs, parameters, and seed. Legacy v1 runs require the installed task YAML. For an exact operation, replay of a successful run requires another successful run with the same complete typed result, including inline quantities, states, diagnostics and ordered output record IDs. Each output's bytes and semantic manifest are verified on read. A mismatch identifies the attempts and differing result fields. Each execution records `attempt_of` on the new attempt. A retry of a previously failed attempt returns its new status. Other determinism modes raise before executing.
+
+In-place replay checks every original output before starting the worker. A missing original prevents replay from regenerating evidence during verification. Store verification checks each run's identity, its input and output record references, and each archived task's digest, task ID and version. A missing record puts its record ID in `mismatches`. A missing or invalid task snapshot puts the affected run ID there. The `verify` CLI exits nonzero when the report contains mismatches. Legacy v1 runs can be inspected without an installed copy of their task.
 
 **Open: the tolerance comparison.** Which values replay compares for a `tolerance` op (output payloads or result quantities), and whether `tolerance` is absolute or relative. It blocks replay of the first op declaring `determinism = "tolerance"`; none exists in W0.
 
@@ -267,7 +270,7 @@ Each has a test. The slice column names where it is first enforced.
 | CF-04 | A capability label never authorizes an operation; `assess` checks explicit capabilities and params | G | W0 |
 | CF-05 | `assess` returns `unknown` when prerequisites cannot be established; `unknown` is never coerced to `supported` | G | W0 |
 | CF-06 | A `TaskSpec` fixes allowed inputs by availability class; the deploy handle cannot return training-only or evaluation-only fields | G | W0 |
-| CF-07 | An anchor estimate may omit its payload; no field is fabricated to satisfy a shape | G | W0 |
+| CF-07 | The labeled array is optional and must never be fabricated. A `descriptors_only` anchor omits the array. W0 stores its scalar values as structured JSON. | G | W0 |
 | CF-08 | A deterministic transform reports `uncertainty.kind = not_applicable`; a learned estimate without validated uncertainty reports `unavailable`; neither is ever a number | G | W0 |
 | CF-09 | A forward check with no forward model is `unavailable`, never `passed` | G | W0 |
 | CF-10 | Every run resolves to immutable inputs, a versioned op, a code revision and an environment lock | G | W0 |
