@@ -58,3 +58,5 @@ jobs:
           sh "$script" "$work" adversarial
           grep -F 'Fixture outcome — inconclusive.' "$work/review/comparison.md"
           grep -F "$(cat "$work/prediction.sha256")" "$work/review/walkthrough.html"
+      - name: Replay the delivered bundles as a reviewer
+        run: sh tests/test_reviewer_packet.sh "$PWD" "$RUNNER_TEMP/comparison rehearsal" "$RUNNER_TEMP/adversarial"

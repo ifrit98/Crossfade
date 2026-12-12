@@ -1,6 +1,6 @@
 # Crossfade implementation order
 
-**December 12, 2026 · [Merged baseline](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
+**December 12, 2026 · [Roadmap merged in #13](https://github.com/ifrit98/Crossfade/pull/13) · [Source used for the rehearsal](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
 
 The next decision is whether a specific judgment the Signals Engineer makes on one record can be reused on a second. Water acoustics, HF sounding and RMS delay spread are candidates. The pair, interpretation, limits and references remain open.
 
@@ -19,7 +19,19 @@ Both rehearsals use constructed samples and public answer keys. Successful repla
 
 1. **Evidence review complete.** The [field studies and source assessment](../reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) distinguish RMS spread from duration, peak separation and physical attribution. The engineer still needs to identify the judgment worth testing.
 2. **Catalog screening complete.** The [source plan](../experiments/first_comparison/source-plan.md) identifies an acoustic channel estimate and two overlapping HF releases. Internal use, file conventions, resolution, uncertainty, reference independence and the actual observations remain open. The [W2 data candidates](../build_pack/06_data_and_simulators.md#2-public-data-candidates-for-the-reality-gate) serve a separate purpose.
-3. **Next, arrange an independent synthetic replay.** Have a second engineer follow the [handoff](../experiments/first_comparison/README.md#signals-engineer-handoff) using a matching platform, the same commit, the bundle and a separately retained digest. Keep the verification file and log what they reused on B, repeated or needed help with. Record time only if observed.
+3. **Independent replay pending.** Use the [sender checklist](../experiments/first_comparison/send-review.md) and [reviewer guide](../experiments/first_comparison/reviewer/README.md). Keep both verification files, the first reading and the account of reuse, rework and clarification on B. Record time only if observed. Local rehearsals cannot supply this evidence.
+
+## Work while awaiting the reply
+
+Keep the issued packet, source revision and digests fixed while the reviewer works. In a separate December 12 check, the mean and squared RMS width matched exact calculations from the native weights in all six role entries across the two bundles. Both controls reuse A. This checks fixture arithmetic only. The following proposals can proceed independently, in priority order.
+
+| Priority | Work and reason | Evidence of completion |
+| --- | --- | --- |
+| 1 | **Check the arithmetic independently.** Exact replay can repeat the same implementation error. Turn the separate calculation on the two existing examples into regression tests. | Derive mean and variance from native weights using exact rational arithmetic and the raw second moment. Compare against both sealed results, including the control. Verify that a common delay shift changes the mean only, and positive rescaling of all weights leaves both statistics unchanged. Reuse the [unit conversion tests](../tests/test_first_comparison.py). |
+| 2 | **Rehearse source matching on paper.** The two HF deposits overlap in dates, and a file date alone cannot match an input to a reference. | Walk through the [source plan](../experiments/first_comparison/source-plan.md) with public catalog fields only. Document how to group possible duplicates and flag missing sounding identifiers, time basis, frequency, permissions and uncertainty. Leave unresolved matches open. No observation download or new importer is needed. |
+| 3 | **Exercise reference custody with the synthetic examples.** Check what a producer, reviewer and custodian would each receive before release. | Inventory permitted files by role. Demonstrate how a mismatched reference, early exposure or broken seal is recorded, and which failures require a fresh attempt. Use the existing [evaluation and replay checks](../tests/test_first_comparison.py). Keep private locators and answers out of the public record. |
+
+**Conditional work.** If the reviewer's platform differs, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host). A second platform build has little value until someone needs it. Wait for the reply before redesigning the interface or attributing any time savings. Wait for E0 before selecting records, defining physical thresholds, admitting real data or changing the measurement method.
 
 ## At the meeting
 
