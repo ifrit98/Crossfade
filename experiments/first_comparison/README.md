@@ -2,14 +2,26 @@
 
 This rehearsal exercises the handoff the Signals Engineer will review. A and B are constructed delay profiles. The counterexample reuses A's samples with a different declared resolution. Two observations produce three runs.
 
-## Make and seal the predictions
+## Prepare the checkout
 
-From the repository root, use a Python environment with the project's dependencies installed. The experiment modules run from the source checkout. Choose new store, bundle, reproduction and report paths for each rehearsal.
+Both participants start at the root of a clean checkout of the same commit. Follow the [locked setup](../../README.md#running-the-w0-workbench) on matching operating systems and CPU architectures. CI checks a Linux rehearsal. Generate a fresh bundle for a rehearsal on a different platform.
 
 ```sh
+uv sync --locked --managed-python --extra dev
+.venv/bin/python -m pip check
+git rev-parse HEAD
 project="$(pwd -P)"
-python_bin="$(python -c 'import sys; print(sys.executable)')"
-export PYTHONPATH="$project${PYTHONPATH:+:$PYTHONPATH}"
+python_bin="$project/.venv/bin/python"
+export PYTHONPATH="$project"
+```
+
+For a local end-to-end check, run `sh experiments/first_comparison/rehearse.sh "$new_directory"` with a path that does not yet exist. The script keeps the digest in `prediction.sha256`, copies only the bundle into `review/` and produces both `review/blind.md` and `review/comparison.md`. This exercises the complete software path on one machine. Use the separate steps below for an independent reviewer.
+
+## Make and seal the predictions
+
+The producer uses a fresh directory.
+
+```sh
 work="$(mktemp -d)"
 cd "$work"
 seal="$("$python_bin" -m experiments.first_comparison.run --store execution --out bundle)"
@@ -20,17 +32,25 @@ Retain the printed SHA-256 with the experiment notes before releasing any refere
 
 ## Replay in a clean directory
 
-Give the reviewer the bundle, the retained checksum and a checkout of the matching software. The original store and the original task and case YAML files are unnecessary for this step. Run with the Python, platform and dependency versions recorded in the bundle's `software` field. The following commands simulate the exchange locally.
+Give the reviewer the bundle, the commit ID and the independently retained checksum. The reviewer needs no original store or task and case YAML files. After preparing their checkout, the reviewer sets `bundle_path` to the delivered directory and `seal` to the retained checksum. For a local simulation use `bundle_path="$work/bundle"` and the producer's existing `seal` variable.
 
 ```sh
 review="$(mktemp -d)"
-cp -R "$work/bundle" "$review/bundle"
+cp -R "${bundle_path:?set the delivered bundle path}" "$review/bundle"
 cd "$review"
 "$python_bin" -m experiments.first_comparison.reproduce \
-    --bundle bundle --expected-sha256 "$seal" --out replay
+    --bundle bundle --expected-sha256 "${seal:?set the retained checksum}" --out replay
 ```
 
 Read `replay/verification.json` for the original and new run ID for each role. The fresh store contains the rebuilt observations, profiles, derived outputs, executed task snapshots and replay attempts. A failed comparison exits nonzero and retains the available attempt IDs and difference. A version or source mismatch stops the replay before the workers run.
+
+### Recover from a mismatch
+
+Compare the expected and installed values in `verification.json`. Keep the failed attempt, start in a new review directory and reuse the original checksum. Editing the seal or bundle invalidates the check.
+
+- For a Python or package difference, use the producer's commit and repeat the locked sync in a fresh environment. Missing distribution metadata stops the inventory at the first affected package. If Python cannot import a required module, it may stop before creating a verification file. Check the terminal output and repeat the setup and dependency check above.
+- For a `source_sha256` difference, check the named files against that commit, including any added or missing modules. A dirty producer checkout may require recovering the exact source bytes from the producer.
+- A system or machine difference requires a matching host.
 
 ## Release the fixture reference and render the report
 
@@ -53,4 +73,13 @@ Open `comparison.md` for the readings, resolution limits and evidence. Follow th
 
 ## Signals Engineer handoff
 
-Use the [comparison brief](../../docs/two-domain-comparison-brief.md) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data. Ask a second engineer to record what they reused on B, what they had to redo, and any clarification or time required.
+Use the [comparison brief](../../docs/two-domain-comparison-brief.md) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data.
+
+For the independent rehearsal, keep this short record with the reviewer's verification file.
+
+| Reviewer records | Evidence |
+| --- | --- |
+| Setup | Date, reviewer, commit, platform, setup commands and any manual fixes |
+| Replay | Retained digest, command, verification file with attempt IDs, outcome and discrepancies |
+| Reuse on B | Steps reused, work repeated and clarification required |
+| Effort | Observed time for setup and review, if captured. Leave unobserved values open. |

@@ -605,10 +605,9 @@ def test_w0_at19_output_is_descriptors_only_anchor(store, golden_ms):
     }
 
 
-def test_w0_at13_summary_import_keeps_upstream_semantics(store):
-    payload = {"assertions": [{"name": "range", "value": 12.5, "units": "km", "confidence": 0.7}]}
-    rec = store.put(
-        payload,
+def _summary(store, assertions):
+    return store.put(
+        {"assertions": assertions},
         {
             "kind": "summary",
             "source_system": "legacy",
@@ -616,12 +615,94 @@ def test_w0_at13_summary_import_keeps_upstream_semantics(store):
             "capabilities": ["upstream_asserted"],
         },
     )
+
+
+def test_w0_at13_summary_import_keeps_upstream_semantics(store):
+    rec = _summary(store, [{"name": "range", "value": 12.5, "units": "km", "confidence": 0.7}])
     run = execute(store, SUMMARY, REG["summary.import"], rec, {})
     assert run.path == "output_only"
+    assert run.result.answer == "complete"
     q = run.result.quantities["range"]
     assert q.origin == "upstream_asserted" and q.value == 12.5 and q.units == "km"
     assert run.result.uncertainty.kind == "not_applicable"
     assert run.result.diagnostics["upstream_confidence"] == {"range": 0.7}
+
+
+def test_w0_at13_missing_units_do_not_become_dimensionless(store):
+    assertions = [
+        {"name": "range", "value": 12.5, "confidence": 0.7},
+        {"name": "ratio", "value": 2, "units": "1", "confidence": 0.8},
+    ]
+    rec = _summary(store, assertions)
+    run = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    assert run.status == "succeeded" and run.result.answer == "partial"
+    assert set(run.result.quantities) == {"ratio"}
+    assert run.result.quantities["ratio"].units == "1"
+    assert run.result.diagnostics["reasons"] == ["missing_units:range"]
+    assert run.result.diagnostics["upstream_confidence"] == {"range": 0.7, "ratio": 0.8}
+    assert run.result.uncertainty.kind == "not_applicable"
+    assert store.load_payload(store.get(rec.id)) == {"assertions": assertions}
+    assert replay(store, run.run_id, REG).result == run.result
+
+
+@pytest.mark.parametrize(
+    ("assertions", "reasons"),
+    [
+        ([], ["no_assertions"]),
+        (
+            [
+                {"name": "a", "value": 1},
+                {"name": "b", "value": 2, "units": None},
+                {"name": "c", "value": 3, "units": "  "},
+                {"name": "d", "value": 4, "units": 1},
+            ],
+            ["missing_units:a", "missing_units:b", "missing_units:c", "missing_units:d"],
+        ),
+    ],
+)
+def test_w0_at13_no_usable_assertions_is_unsupported(store, assertions, reasons):
+    rec = _summary(store, assertions)
+    run = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    assert run.status == "succeeded" and run.result.answer == "unsupported"
+    assert run.result.quantities == {}
+    assert run.result.diagnostics["reasons"] == reasons
+
+
+def test_w0_at13_repeated_names_cannot_mix_values_and_confidence(store):
+    assertions = [
+        {"name": "range", "value": 12.5, "units": "km", "confidence": 0.7},
+        {"name": "ratio", "value": 2, "units": "1", "confidence": 0.8},
+        {"name": "range", "value": 5, "confidence": 0.1},
+    ]
+    rec = _summary(store, assertions)
+    run = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    assert run.result.answer == "partial"
+    assert set(run.result.quantities) == {"ratio"}
+    assert run.result.diagnostics["upstream_confidence"] == {"ratio": 0.8}
+    assert run.result.diagnostics["reasons"] == ["duplicate_name:range", "missing_units:range"]
+    assert store.load_payload(store.get(rec.id)) == {"assertions": assertions}
+    assert replay(store, run.run_id, REG).result == run.result
+
+
+def test_w0_at13_repeated_labeled_assertions_do_not_silently_overwrite(store):
+    rec = _summary(
+        store,
+        [{"name": "width", "value": 1, "units": "ms"}, {"name": "width", "value": 2, "units": "s"}],
+    )
+    run = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    assert run.result.answer == "unsupported"
+    assert run.result.quantities == {}
+    assert run.result.diagnostics["reasons"] == ["duplicate_name:width"]
+
+
+@pytest.mark.parametrize("old_version", ["0.1", "0.2"])
+def test_w0_at13_replay_requires_original_summary_operation(store, old_version):
+    rec = _summary(store, [{"name": "ratio", "value": 1, "units": "1"}])
+    run = execute(store, SUMMARY, REG["summary.import"], rec, {})
+    run.op_version = old_version
+    runs_mod._persist_run(store, run)
+    with pytest.raises(runs_mod.ReplayMismatch, match=f"version .* != recorded {old_version}"):
+        replay(store, run.run_id, REG)
 
 
 def test_run_json_rejects_unknown_fields(store, golden_ms):

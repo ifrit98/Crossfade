@@ -6,7 +6,8 @@ requires-python = ">=3.11"
 dependencies = ["pydantic>=2.11", "numpy", "xarray", "zarr", "pint", "pyyaml", "packaging"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+# W0 records the resolved environment with python -m pip freeze.
+dev = ["pip", "pytest", "ruff"]
 
 [project.scripts]
 crossfade = "crossfade.cli:main"

@@ -1,0 +1,48 @@
+name: Crossfade CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+          enable-cache: false
+      - name: Install the locked environment
+        run: |
+          uv sync --locked --managed-python --extra dev
+          .venv/bin/python -m pip check
+      - name: Lint and check formatting
+        run: |
+          .venv/bin/ruff check crossfade packs tests experiments/first_comparison
+          .venv/bin/ruff format --check crossfade packs tests experiments/first_comparison
+      - name: Run the test suite
+        run: .venv/bin/python -m pytest -q -o addopts= -ra
+      - name: Rehearse the synthetic handoff outside the checkout
+        run: |
+          script="$PWD/experiments/first_comparison/rehearse.sh"
+          cd "$RUNNER_TEMP"
+          work="comparison rehearsal"
+          mkdir -p decoy/review
+          CDPATH="$PWD/decoy" sh "$script" "$work"
+          test ! -e decoy/review/replay
+          cmp "$work/prediction.sha256" "$work/review/bundle/predictions.sha256"
+          cmp "$work/producer/bundle/predictions.json" "$work/review/bundle/predictions.json"
+          grep -F 'Fixture outcome — inconclusive.' "$work/review/blind.md"
+          grep -F 'Fixture outcome — supported for these cases.' "$work/review/comparison.md"
+          if sh "$script" "$work"; then
+            echo "Rehearsal unexpectedly reused an existing directory"
+            exit 1
+          fi

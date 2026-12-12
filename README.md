@@ -34,13 +34,27 @@ W0 is merged on `main`. The next milestone is one reproducible two-domain compar
 
 ## Running the W0 workbench
 
-```
-python -m venv .venv
-.venv/bin/python -m pip install -e ".[dev]"
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) from the checkout root. CI uses uv 0.13.5. The shared rehearsal environment uses managed CPython 3.14.3 from [`.python-version`](.python-version) and the versions in [`uv.lock`](uv.lock). The package itself still declares Python 3.11 or later.
+
+```sh
+uv sync --locked --managed-python --extra dev
+.venv/bin/python -m pip check
 .venv/bin/ruff check crossfade packs tests experiments/first_comparison
 .venv/bin/ruff format --check crossfade packs tests experiments/first_comparison
 .venv/bin/python -m pytest -q
 ```
+
+The first sync may download Python and packages. Start with a fresh checkout or move an existing `.venv` aside if you need to keep it. This also recovers from a broken interpreter link. The locked sync refuses a stale lockfile. When intentionally changing dependencies, run `uv lock --managed-python`, review the diff and repeat the checks. Keep the lockfile and source revision together.
+
+Run the same synthetic handoff as CI in a fresh directory on macOS or Linux.
+
+```sh
+work="$(mktemp -d)/comparison"
+sh experiments/first_comparison/rehearse.sh "$work"
+cat "$work/review/comparison.md"
+```
+
+The [handoff guide](experiments/first_comparison/README.md) explains how a second engineer can replay a sealed bundle and investigate software differences. The example uses the same samples twice to show how changing the declared resolution can change the reading.
 
 For a self-contained CLI demonstration, run the acceptance test from the repository root. It creates the example inputs and store in a temporary directory, then exercises ingest, assessment, execution, replay, inspection, verification and export.
 
@@ -48,4 +62,4 @@ For a self-contained CLI demonstration, run the acceptance test from the reposit
 .venv/bin/python -m pytest -q tests/test_cli.py::test_w0_at20_demo_sequence
 ```
 
-To generate a report you can keep, activate the environment with `source .venv/bin/activate` and follow the [synthetic comparison handoff](experiments/first_comparison/README.md). The example uses the same samples twice to show how changing the declared resolution can change the reading. The [W0 requirements](build_pack/prds/PRD-W0-workbench.md) describe the other fixture checks.
+The [W0 requirements](build_pack/prds/PRD-W0-workbench.md) describe the other fixture checks.
