@@ -17,6 +17,30 @@ export PYTHONPATH="$project"
 
 For a local end-to-end check, run `sh experiments/first_comparison/rehearse.sh "$new_directory"` with a path that does not yet exist. The script keeps the digest in `prediction.sha256`, copies only the bundle into `review/` and produces both `review/blind.md` and `review/comparison.md`. This exercises the complete software path on one machine. Use the separate steps below for an independent reviewer.
 
+## Same width, different profiles
+
+Run this alternative from the checkout root after setup. The original rehearsal remains the default.
+
+```sh
+work="$(mktemp -d)/contrast"
+sh experiments/first_comparison/rehearse.sh "$work" adversarial
+echo "$work/review/walkthrough.html"
+```
+
+Open the printed path in a browser. Select **Hide the profiles** before asking a colleague how much weight lies at the mean. Reveal the two shapes, expand the arithmetic and compare A with its second view. The page links to the evaluated Markdown report, sealed inputs and replay attempts. It is a teaching aid produced **after** evaluation. The blind prediction step never receives the answer key.
+
+| Constructed example | Weights at 0, 1, 2, 3, 4 ms | Weight at the mean | What to check |
+| --- | --- | --- | --- |
+| A | 0, 4, 0, 4, 0 | 0% | All weight lies 1 ms from the mean. |
+| B | 1, 0, 6, 0, 1 | 75% | One quarter of the weight lies 2 ms from the mean. |
+| Second view of A | Reuses A's samples | 0% | Only the declared resolution changes. |
+
+**Lost detail.** Both profiles are symmetric about 2 ms. Both have variance 1 ms² because 1 × 1² = ¼ × 2². The resulting 1 ms RMS width and the mean cannot recover either shape. The workbench retains distinct source and output records even when the inline quantities match. A count of nonzero weights alone establishes no physical arrival count.
+
+**Withholding a reading.** The [constructed inputs](adversarial/cases.yaml) assume ±0.1 ms absolute width uncertainty. The interval from 0.9 to 1.1 ms clears the 0.5 ms resolution on both profiles and straddles 1 ms on the second view. The rule returns `indeterminate` for that view. The [separate arithmetic key](evaluation/adversarial.yaml) records insufficient evidence, so the three-role comparison stays **inconclusive** even after a successful replay. All numbers here are arithmetic examples. Instrument limits, real observations and scientific acceptance criteria remain open.
+
+For a separate reviewer, follow the steps below with `--cases "$project/experiments/first_comparison/adversarial/cases.yaml"` on the producer's run. After verifying the retained digest, use `evaluation/adversarial.yaml` in place of `evaluation/synthetic.yaml` on the report command. From the review directory with `bundle/`, `replay/` and `comparison.md`, run `"$python_bin" -m experiments.first_comparison.adversarial.illustrate`. Keep the full directory with the page. The sealed software inventory covers the computation and replay. The optional illustration is a separate presentation of the verified result.
+
 ## Make and seal the predictions
 
 The producer uses a fresh directory.
@@ -65,7 +89,7 @@ Open `comparison.md` for the readings, resolution limits and evidence. Follow th
 
 ## What the fixture tests
 
-- A supplies linear per-bin weights. B supplies piecewise-constant densities and bin widths in the same time unit. Ingestion multiplies each density by its bin width and assigns the resulting mass to the supplied delay coordinate. The operation computes a point-weight RMS width across all supplied bins. Ambiguous conventions, logarithmic displays and missing units are refused.
+- In the default rehearsal, A supplies linear per-bin weights. B supplies piecewise-constant densities and bin widths in the same time unit. Ingestion multiplies each density by its bin width and assigns the resulting mass to the supplied delay coordinate. The adversarial rehearsal supplies linear per-bin weights for both profiles. The operation computes a point-weight RMS width across all supplied bins. Ambiguous conventions, logarithmic displays and missing units are refused.
 - The fixture rule calls the width **resolved** when its lower bound exceeds the declared resolution. It calls it **below resolution** when its upper bound is at or below that resolution. An overlapping interval, missing metadata or unavailable computed width gives **indeterminate**. The interval uses the supplied absolute width uncertainty. The comparison uses the decimal values recorded in milliseconds so equality at either endpoint follows the stated rule. Zero uncertainty is an arithmetic fixture assumption.
 - The report compares categorical readings on each case. One comparable conflict contradicts the fixture claim. With no conflict, missing or indeterminate evidence leaves it inconclusive. Agreement on all three roles supports the fixture claim. The alternate view contributes no independent observation.
 - The optional evaluation field `uncertainty_ms` describes the reference width's absolute uncertainty. The report displays it alongside its basis and labels an absent value unavailable. Only the candidate's `width_uncertainty` enters the frozen reading rule. The supplied answer key checks arithmetic on the same samples.

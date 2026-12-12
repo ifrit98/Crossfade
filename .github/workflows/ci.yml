@@ -46,3 +46,15 @@ jobs:
             echo "Rehearsal unexpectedly reused an existing directory"
             exit 1
           fi
+      - name: Check the information-loss demonstration
+        run: |
+          script="$PWD/experiments/first_comparison/rehearse.sh"
+          work="$RUNNER_TEMP/adversarial"
+          if sh "$script" "$work" unknown; then
+            echo "Unknown fixture unexpectedly ran"
+            exit 1
+          fi
+          test ! -e "$work"
+          sh "$script" "$work" adversarial
+          grep -F 'Fixture outcome — inconclusive.' "$work/review/comparison.md"
+          grep -F "$(cat "$work/prediction.sha256")" "$work/review/walkthrough.html"
