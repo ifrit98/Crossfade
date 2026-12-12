@@ -8,6 +8,7 @@ A capability-aware evidence and experiment platform for wave-propagation inferen
 | --- | --- | --- |
 | [First comparison brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | Choose two records, a shared interpretation, and a case where the analogy breaks |
 | [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | Run the frozen comparison, reproduce it, and judge the result against the native readings |
+| [Synthetic comparison handoff](experiments/first_comparison/README.md) | Implementer and independent reviewer | Run two constructed profiles and a dependent control, replay from a sealed bundle, and inspect a side-by-side report |
 | [Crossfade in Two Pages](docs/Crossfade-in-Two-Pages.md) | Signals experts | The physics, the choices, and how the ML and LLM pieces fit, in about 1,400 words |
 | [Crossfade Technical Spec](docs/Crossfade-Technical-Spec.md) | Engineers and reviewers | v0.3 of the full specification: contracts, architecture, evaluation protocol, build slices, open questions, sources |
 | [Build pack v0.3](build_pack/README.md) | Implementers | Meta-architecture, the five contracts, repo layout, evaluation protocol, slices W0 to W3, decision register, PRDs, templates |
@@ -34,7 +35,7 @@ W0 is merged on `main`. The next milestone is one reproducible two-domain compar
 
 ```
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/ruff check crossfade packs tests && .venv/bin/pytest
+.venv/bin/ruff check crossfade packs tests experiments/first_comparison && .venv/bin/pytest
 ```
 
 The demo sequence the tests exercise, with a store in `./store`:

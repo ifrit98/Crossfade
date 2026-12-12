@@ -1,0 +1,17 @@
+# Evaluation-only arithmetic for this constructed fixture. Keep outside the execution store.
+scope: synthetic-engineering-v1
+custodian: CUSTODIAN_FIXTURE_ONLY
+reference_exposed_during_execution: false
+readings:
+  A:
+    case_sha256: 64d7e6ee37338a4fcd915fcff71863555a7897e065487da3c789e5da207ce06c
+    reading: resolved
+    basis: Two equal point masses 2 ms apart give a width of 1 ms. The declared resolution is 0.5 ms.
+  B:
+    case_sha256: 8c0849bc4fee7f7e597336df4122873525e5770ada409745fe6470997df6236f
+    reading: resolved
+    basis: Each density integrates to one unit of weight in its bin. Half the 0.006 s separation is 0.003 s, above the declared 0.001 s resolution.
+  counterexample:
+    case_sha256: a8d1ee2826c2f24633f02dacf459440998693ceadbb37be3fe1b4fa4283db469
+    reading: below_resolution
+    basis: A supplies the same 1 ms width. Only the declared resolution changes to 2 ms.
