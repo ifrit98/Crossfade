@@ -14,9 +14,11 @@ Use this for the two public synthetic examples. Keep the discussion materials, e
 
 ## Reissue on a different host
 
-Use a clean checkout of the source commit available to the reviewer. Follow the [locked setup](../../README.md#running-the-w0-workbench). The [reviewer templates](reviewer/) can be copied from this documentation branch onto the producer host separately. Set `templates` to their absolute directory if they are absent at the pinned source revision.
+For a new packet, choose a clean, published commit the reviewer can fetch. Use the [locked setup](../../README.md#running-the-w0-workbench). The command below records that checkout's commit in `revision.txt`. Keep the original packet and its checksums together if you reissue.
 
-Run from the producer checkout root on a supported macOS or Linux host with Git, uv, zip and shasum. This writes the ZIP and the independently retained checksum file under a fresh temporary root. Preserve both before closing the handoff.
+Current `main` includes the [reviewer templates](reviewer/). The original December 12 source commit predates them. If you need to produce a packet at that commit, copy the template directory from `main` to a location outside the producer checkout and set `templates` to its absolute path in the same shell.
+
+Run from the producer checkout root on a supported macOS or Linux host with Git, uv, zip, unzip and shasum. This writes the ZIP and the independently retained checksum file under a fresh temporary root. Preserve both before closing the handoff.
 
 ```sh
 (
@@ -52,9 +54,11 @@ The downloadable December 12 packet also includes an offline HTML rendering of t
 
 ## When the reply arrives
 
+For a completed review, expect `review-record.md`, `default-verification.json` and `adversarial-verification.json` from `review/reply/`. Use your saved copy of the same packet and the separately retained checksums. A new local run will have different run IDs.
+
 | Check | What to do |
 | --- | --- |
-| Identity | Match each returned `prediction_sha256` to the independently retained value for that example. Compare the original run IDs for A, B and counterexample with the corresponding `predictions.json`. |
+| Identity | Match each returned `prediction_sha256` to the retained digest for that example. For each role (`A`, `B`, `counterexample`), compare `attempts.<role>.original` in the reply with `predictions.<role>.run.run_id` in that example's `predictions.json`. |
 | Completeness | Look for `verified` set to true in both files and a new replay ID for every role. A missing file, mismatch or error needs investigation. Preserve the attempt and ask for a fresh replay after resolving the cause. |
 | Interpretation | Compare the unchanged first notes with the later explanation. Record any prior exposure. Separate reproducibility issues, confusing instructions and disagreements about the scientific interpretation. |
 | Reuse | Capture what carried over to B, the rework and clarification, and any observed time. One person's account cannot establish a general productivity gain. |

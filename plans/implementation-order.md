@@ -1,6 +1,6 @@
 # Crossfade implementation order
 
-**December 12, 2026 · [Roadmap merged in #13](https://github.com/ifrit98/Crossfade/pull/13) · [Source used for the rehearsal](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
+**December 12, 2026 · [Original roadmap](https://github.com/ifrit98/Crossfade/pull/13) · [Source pinned in the December 12 reviewer packet](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
 
 The next decision is whether a specific judgment the Signals Engineer makes on one record can be reused on a second. Water acoustics, HF sounding and RMS delay spread are candidates. The pair, interpretation, limits and references remain open.
 
@@ -12,6 +12,9 @@ The next decision is whether a specific judgment the Signals Engineer makes on o
 | Synthetic comparison · [#10](https://github.com/ifrit98/Crossfade/pull/10) including [#9](https://github.com/ifrit98/Crossfade/pull/9) | [Seal predictions and replay](../experiments/first_comparison/README.md) from an archived task. Compare the inline results, lineage and interpretations before releasing the arithmetic key. |
 | Reproducibility and handoff · [#11](https://github.com/ifrit98/Crossfade/pull/11) | [Locked setup and CI](../.github/workflows/ci.yml) exercise a clean-directory replay. The [summary fixture](../build_pack/prds/PRD-W0-workbench.md) preserves upstream assertions and flags missing units and ambiguous names. |
 | Information loss · [#12](https://github.com/ifrit98/Crossfade/pull/12) | [Reveal the profiles](../experiments/first_comparison/README.md#same-width-different-profiles) to see what equal means and widths conceal and when a reading becomes indeterminate. |
+| Source assessment · [#14](https://github.com/ifrit98/Crossfade/pull/14) | Trace the [candidate measurements](../experiments/first_comparison/source-plan.md) to their public descriptions and identify what the engineer and custodian still need to establish. |
+| Reviewer packet · [#15](https://github.com/ifrit98/Crossfade/pull/15) | Follow the [staged replay](../experiments/first_comparison/reviewer/README.md) through the pause for first impressions and the three-file reply. |
+| Arithmetic and reference checks · [#16](https://github.com/ifrit98/Crossfade/pull/16) | [Reproduce the checks](../experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks) for both examples, including a swapped reference and a broken seal. |
 
 Both rehearsals use constructed samples and public answer keys. Successful replay checks the software. Independent reproduction by a colleague, useful work saved on B and scientific agreement on authorized observations remain unverified.
 

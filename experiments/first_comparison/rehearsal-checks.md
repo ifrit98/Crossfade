@@ -60,4 +60,19 @@ After [locked setup](../../README.md#running-the-w0-workbench), run from the rep
 .venv/bin/python -m pytest -q tests/test_comparison_checks.py tests/test_first_comparison.py tests/test_adversarial_comparison.py
 ```
 
-These tests work in temporary directories and require no candidate observations or issued packet. The [sender checklist](send-review.md) covers reissuing and inspecting a separate human review.
+To exercise the [reviewer helper](reviewer/review.sh) as CI does, use a checkout of the commit you want to test on macOS or Linux with `shasum` available. The helper refuses staged or unstaged edits to tracked files, including documentation. The first command after setup lists any such changes and stops before generating examples. Run the [packet test](../../tests/test_reviewer_packet.sh) separately from pytest.
+
+```sh
+(
+    set -eu
+    git diff --exit-code --stat HEAD --
+    work="$(mktemp -d)"
+    sh experiments/first_comparison/rehearse.sh "$work/default"
+    sh experiments/first_comparison/rehearse.sh "$work/adversarial" adversarial
+    sh tests/test_reviewer_packet.sh "$PWD" "$work/default" "$work/adversarial"
+)
+```
+
+Expect a zero exit status. The test deliberately triggers checksum, missing-file and overwrite errors. It also checks that both blind reports are inconclusive, the default example is supported after evaluation and the adversarial example stays inconclusive.
+
+These local tests use temporary directories. They leave the original packet untouched. Use the [sender checklist](send-review.md) for a human review.
