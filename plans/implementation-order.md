@@ -23,13 +23,13 @@ Both rehearsals use constructed samples and public answer keys. Successful repla
 
 ## Work while awaiting the reply
 
-Keep the issued packet, source revision and digests fixed while the reviewer works. In a separate December 12 check, the mean and squared RMS width matched exact calculations from the native weights in all six role entries across the two bundles. Both controls reuse A. This checks fixture arithmetic only. The following proposals can proceed independently, in priority order.
+The [pre-replay checks](../experiments/first_comparison/rehearsal-checks.md) are complete for the synthetic examples and public catalog descriptions. Keep the issued packet, source revision and digests fixed. An independent review is still pending.
 
-| Priority | Work and reason | Evidence of completion |
+| Check | Finding | Next decision |
 | --- | --- | --- |
-| 1 | **Check the arithmetic independently.** Exact replay can repeat the same implementation error. Turn the separate calculation on the two existing examples into regression tests. | Derive mean and variance from native weights using exact rational arithmetic and the raw second moment. Compare against both sealed results, including the control. Verify that a common delay shift changes the mean only, and positive rescaling of all weights leaves both statistics unchanged. Reuse the [unit conversion tests](../tests/test_first_comparison.py). |
-| 2 | **Rehearse source matching on paper.** The two HF deposits overlap in dates, and a file date alone cannot match an input to a reference. | Walk through the [source plan](../experiments/first_comparison/source-plan.md) with public catalog fields only. Document how to group possible duplicates and flag missing sounding identifiers, time basis, frequency, permissions and uncertainty. Leave unresolved matches open. No observation download or new importer is needed. |
-| 3 | **Exercise reference custody with the synthetic examples.** Check what a producer, reviewer and custodian would each receive before release. | Inventory permitted files by role. Demonstrate how a mismatched reference, early exposure or broken seal is recorded, and which failures require a fresh attempt. Use the existing [evaluation and replay checks](../tests/test_first_comparison.py). Keep private locators and answers out of the public record. |
+| Independent arithmetic | The [regression tests](../tests/test_comparison_checks.py) compare all six role entries with exact raw moments and check a change of delay origin and weight scale. Both controls reuse A. | Ask which inference the reviewer trusts and which requires the original samples. |
+| Source matching | The HF archives overlap in dates. The example and RMS product times differ. No unique join or independent reference was established. | Obtain the exact sounding and processing lineage from the custodian before matching a reference. |
+| Reference custody | Both fixtures reject swapped target references, declared exposure and broken seals. The [failure rehearsal](../experiments/first_comparison/rehearsal-checks.md#failure-rehearsal) records what to preserve and when to start over. | Confirm actual readers, exposure and release timing with the custodian. |
 
 **Conditional work.** If the reviewer's platform differs, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host). A second platform build has little value until someone needs it. Wait for the reply before redesigning the interface or attributing any time savings. Wait for E0 before selecting records, defining physical thresholds, admitting real data or changing the measurement method.
 

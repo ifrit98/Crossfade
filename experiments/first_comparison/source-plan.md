@@ -31,6 +31,8 @@ The December 12 check covered public descriptions, Zenodo file listings and cata
 
 To recheck the inventory, open the three Zenodo API records [21287414](https://zenodo.org/api/records/21287414), [7552900](https://zenodo.org/api/records/7552900) and [7619093](https://zenodo.org/api/records/7619093). Compare the record DOI, publication date, license identifier and file names with the candidate. The provider lists the day workbook at 37,651 bytes and the week workbook at 138,491 bytes. These are catalog values. Actual file integrity remains unchecked.
 
+The [catalog matching exercise](rehearsal-checks.md#2-can-the-public-sources-be-matched) records which proposed matches remain unresolved and what the custodian would need to establish.
+
 ## What to request from each contributor
 
 Ask for a **schema and provenance description first**. Use opaque locators for restricted records. Keep B's answer and the expected control outcome with the custodian.
