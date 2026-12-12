@@ -41,13 +41,14 @@ Read `replay/verification.json` for the original and new run ID for each role. T
     --out comparison.md
 ```
 
-Open `comparison.md` for each native reading, the candidate reading before evaluation, the resolution limit and links to the evidence. A missing reference or a reading without a stated basis leaves that case inconclusive. Omit `--reference` to exercise the missing-reference outcome. A declared exposure, a reference for another input, a broken seal or an unverified reproduction prevents adjudication.
+Open `comparison.md` for the readings, resolution limits and evidence. Follow the original sample links for A and the counterexample to see which values they share. A missing reference or a reading without a stated basis leaves that case inconclusive. Omit `--reference` to exercise the missing-reference outcome. A declared exposure, a reference for another input, a broken seal or an unverified reproduction prevents adjudication.
 
 ## What the fixture tests
 
 - A supplies linear per-bin weights. B supplies piecewise-constant densities and bin widths in the same time unit. Ingestion multiplies each density by its bin width and assigns the resulting mass to the supplied delay coordinate. The operation computes a point-weight RMS width across all supplied bins. Ambiguous conventions, logarithmic displays and missing units are refused.
-- The fixture rule calls the width **resolved** when its lower bound exceeds the declared resolution. It calls it **below resolution** when its upper bound is at or below that resolution. An overlapping interval, missing metadata or unavailable computed width gives **indeterminate**. The interval uses the supplied absolute width uncertainty. Zero uncertainty is an arithmetic fixture assumption.
+- The fixture rule calls the width **resolved** when its lower bound exceeds the declared resolution. It calls it **below resolution** when its upper bound is at or below that resolution. An overlapping interval, missing metadata or unavailable computed width gives **indeterminate**. The interval uses the supplied absolute width uncertainty. The comparison uses the decimal values recorded in milliseconds so equality at either endpoint follows the stated rule. Zero uncertainty is an arithmetic fixture assumption.
 - The report compares categorical readings on each case. One comparable conflict contradicts the fixture claim. With no conflict, missing or indeterminate evidence leaves it inconclusive. Agreement on all three roles supports the fixture claim. The alternate view contributes no independent observation.
+- The optional evaluation field `uncertainty_ms` describes the reference width's absolute uncertainty. The report displays it alongside its basis and labels an absent value unavailable. Only the candidate's `width_uncertainty` enters the frozen reading rule. The supplied answer key checks arithmetic on the same samples.
 - The trusted operation receives the execution store, task and permitted profile. The runner accepts no reference file. Reference custody for a real trial requires separate control over the evaluation material. This checkout contains the public answer key for the rehearsal.
 
 ## Signals Engineer handoff

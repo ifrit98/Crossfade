@@ -12,7 +12,7 @@
 
 ## Global constraints
 
-- Start implementation from current `origin/main`. The reviewed commit is `8bb0629`. The planning checkout is on `docs/latex-thesis`. Bring this plan, the PRD, and the review into the implementation branch together.
+- Start a sponsored pilot from the current `origin/main`. The review describes the earlier baseline at `8bb0629`. Check which parts of T2 and T3 the [comparison rehearsal](../../../experiments/first_comparison/README.md) already covers, including archived tasks and exact inline results. The external wheel and model-invocation checks still need their own evidence.
 - Keep the W0 CLI and single-record Python call working. Preserve content IDs and old store files. Version wire or persistence changes and document each alongside its tests in `build_pack/01_contracts.md` or the affected PRD.
 - Keep the offline suite runnable with synthetic inputs and a fixture provider. Trusted, explicitly configured Python packs are the pilot execution model. Worker field restrictions establish evaluation integrity for cooperating packs. They provide no isolation for hostile code.
 - Keep source permissions, actual provider credentials, evaluation answers, and raw company cases out of repository fixtures. Use the data owner's approved processing and retention choices for live runs. Apply limits to the particular pilot using the resource.
@@ -90,7 +90,7 @@ Use one reviewable change per task, splitting a task when its interface and migr
 ### T4 — Resolve two W0 contract discrepancies
 
 - [ ] Extend `tests/test_runs.py` with mixed and all-missing units on upstream assertions. In `packs/summary_fixture/ops.py` preserve the raw input, omit an unlabeled quantity, name it in diagnostics, and mark a mixed answer partial or a wholly unusable answer unsupported. An explicit dimensionless unit `"1"` stays valid. Version the changed operation.
-- [ ] Proposed W0-F11 amendment for maintainer review: a descriptor-only anchor may use a structured payload of its descriptors and requires no array payload. This matches the published fixture and keeps prior IDs usable. Align `build_pack/01_contracts.md`, `build_pack/prds/PRD-W0-workbench.md`, and the anchor acceptance assertions. If a consumer needs absent payloads, scope that representation change separately.
+- [x] W0-F11 and W0-AT-19 now describe the existing structured descriptor payload and its test. The anchor omits a reconstructed array. Existing record IDs still apply.
 - [ ] Run `python -m pytest -q tests/test_runs.py tests/test_records.py`. Confirm the fixture still reproduces its anchor and upstream confidence stays separate from computed uncertainty.
 
 ### T5 — Bind named inputs and enforce field projection

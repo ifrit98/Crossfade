@@ -47,7 +47,7 @@ class Profile(Strict):
 class View(Strict):
     role: Literal["counterexample"]
     parent: Literal["A"]
-    resolution: Positive
+    resolution: Positive | None = None
 
 
 class Cases(Strict):

@@ -6,7 +6,7 @@
 
 **Architecture.** Use W0's local store, single-record operations, typed results, and explicit registry. Run each approved observation separately. A small experiment script binds the roles A, B, and counterexample to immutable input and run IDs. A separate evaluation step joins the sealed predictions to the reference readings. This fits the existing Python, Pydantic, xarray/Zarr, SQLite, pytest, and Ruff stack.
 
-**Starting point.** W0 is merged on `main`. It can compute a weighted width on a supplied point-weight profile. It does not turn a raw recording into a validated channel estimate. Start implementation from merged `main` and record the revision used. The planning checkout is a documentation branch. [Reviewed implementation](https://github.com/ifrit98/Crossfade/tree/8bb0629d4ef445177b7441d84ea94a8330661333) · [W0 requirements](../../../build_pack/prds/PRD-W0-workbench.md)
+**Starting point.** The rehearsal builds on W0 at `8bb0629`. W0 computes a weighted width on a supplied point-weight profile. Estimating a profile from a raw recording requires a separate method and validation. [Reviewed implementation](https://github.com/ifrit98/Crossfade/tree/8bb0629d4ef445177b7441d84ea94a8330661333) · [W0 requirements](../../../build_pack/prds/PRD-W0-workbench.md)
 
 ## Engineering rehearsal status
 

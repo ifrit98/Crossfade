@@ -14,7 +14,7 @@ class Record(BaseModel):
     id: str                              # "rec_" + sha256(byte_hash + manifest_hash)[:16]
     kind: Literal["observation", "representation", "anchor_estimate", "summary"]
     payload_kind: Literal["array", "structured"]
-    payload_ref: str                     # "blobs/<byte_hash>"
+    payload_ref: str                     # blobs/<byte_hash> for arrays, blobs/<byte_hash>.json for structured data
     byte_hash: str                       # sha256 of payload bytes (zarr: sorted chunk hashes; JSON: canonical bytes)
     manifest_hash: str                   # sha256 of the canonical stored JSON of every field except id, byte_hash, manifest_hash, ingested_at, payload_ref, produced_by_run
 
@@ -270,7 +270,7 @@ Each has a test. The slice column names where it is first enforced.
 | CF-04 | A capability label never authorizes an operation; `assess` checks explicit capabilities and params | G | W0 |
 | CF-05 | `assess` returns `unknown` when prerequisites cannot be established; `unknown` is never coerced to `supported` | G | W0 |
 | CF-06 | A `TaskSpec` fixes allowed inputs by availability class; the deploy handle cannot return training-only or evaluation-only fields | G | W0 |
-| CF-07 | An anchor estimate may omit its payload; no field is fabricated to satisfy a shape | G | W0 |
+| CF-07 | The labeled array is optional and must never be fabricated. A `descriptors_only` anchor omits the array. W0 stores its scalar values as structured JSON. | G | W0 |
 | CF-08 | A deterministic transform reports `uncertainty.kind = not_applicable`; a learned estimate without validated uncertainty reports `unavailable`; neither is ever a number | G | W0 |
 | CF-09 | A forward check with no forward model is `unavailable`, never `passed` | G | W0 |
 | CF-10 | Every run resolves to immutable inputs, a versioned op, a code revision and an environment lock | G | W0 |

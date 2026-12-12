@@ -63,6 +63,15 @@ def test_fixture_ingest_units_convention_and_lineage(store):
         ingest.Cases.model_validate(data)
 
 
+def test_control_with_unknown_resolution_preserves_the_source(store):
+    data = cases_data()
+    del data["cases"][2]["resolution"]
+    bindings = ingest.ingest(store, ingest.Cases.model_validate(data))
+    control = bindings["counterexample"]
+    assert control.source == bindings["A"].source
+    assert control.resolution_ms is None
+
+
 def test_density_profiles_in_seconds_and_milliseconds_give_same_width(store, fixture_charter):
     data = cases_data()
     b = data["cases"][1]
@@ -166,11 +175,19 @@ def test_fixture_clean_replay_and_unblinding(handoff, tmp_path, monkeypatch):
     text = (tmp_path / "report.md").read_text()
     links = re.findall(r"\]\(([^)]+)\)", text)
     assert links and all((tmp_path / unquote(link)).is_file() for link in links)
+    samples = [tmp_path / unquote(link) for link in links if "/blobs/" in link]
+    assert [json.loads(p.read_text())["role"] for p in samples] == ["A", "B", "A"]
     assert "supported for these cases" in text and marker in text
+    assert "profile shape" in text and "independent observation" in text
+    assert "Reference uncertainty" in text
     assert "inconclusive" in report.render(moved, tmp_path / "repro", None)
     data = yaml.safe_load(ref.read_text())
-    data["readings"]["B"]["reading"] = "below_resolution"
     changed = tmp_path / "changed.yaml"
+    data["readings"]["B"]["uncertainty_ms"] = 0
+    changed.write_text(yaml.safe_dump(data))
+    assert "Reference uncertainty ±0 ms" in report.render(moved, tmp_path / "repro", changed)
+    data["readings"]["B"].pop("uncertainty_ms")
+    data["readings"]["B"]["reading"] = "below_resolution"
     changed.write_text(yaml.safe_dump(data))
     assert "contradicted for these cases" in report.render(moved, tmp_path / "repro", changed)
     for basis in (None, "  "):
@@ -189,6 +206,20 @@ def test_fixture_clean_replay_and_unblinding(handoff, tmp_path, monkeypatch):
         report.render(moved, tmp_path / "repro", changed)
 
 
+def test_report_retains_precision_at_the_resolution_boundary(tmp_path):
+    data = cases_data()
+    data["cases"][0]["resolution"] = 0.9999999
+    cases = tmp_path / "cases.yaml"
+    cases.write_text(yaml.safe_dump(data))
+    bundle = tmp_path / "bundle"
+    run.build(cases, HERE / "charter.yaml", tmp_path / "store", bundle)
+    repro = tmp_path / "replay"
+    reproduce.reproduce(bundle, repro)
+    text = report.render(bundle, repro, None)
+    a = next(line for line in text.splitlines() if line.startswith("| A |"))
+    assert "0.9999999 ms" in a and "resolved" in a
+
+
 def test_fixture_failure_persists_attempt_without_seal(tmp_path, monkeypatch):
     monkeypatch.setattr(runs, "_work", lambda *args: (None, "fixture worker failed"))
     directory = tmp_path / "execution"
@@ -197,6 +228,30 @@ def test_fixture_failure_persists_attempt_without_seal(tmp_path, monkeypatch):
     assert not (tmp_path / "bundle").exists()
     (failed,) = (directory / "runs").glob("*.json")
     assert json.loads(failed.read_text())["status"] == "failed"
+
+
+@pytest.mark.parametrize("custodian", ["", "   "])
+def test_reference_requires_a_named_custodian(custodian):
+    data = yaml.safe_load((HERE / "evaluation" / "synthetic.yaml").read_text())
+    data["custodian"] = custodian
+    with pytest.raises(ValidationError, match="custodian"):
+        report.Evaluation.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("width", "uncertainty", "resolution", "reading"),
+    [
+        (0.4, 0.3, 0.1, "indeterminate"),
+        (0.1, 0.2, 0.3, "below_resolution"),
+    ],
+)
+def test_fixture_interval_touching_resolution(handoff, width, uncertainty, resolution, reading):
+    bundle, _ = run.open_bundle(handoff[1])
+    p = bundle.predictions["A"]
+    p.run.result.quantities["rms_width"].value = width
+    p.binding.resolution_ms = resolution
+    p.binding.width_uncertainty_ms = uncertainty
+    assert run.predict(p.run, p.binding, bundle.charter).reading == reading
 
 
 def test_fixture_indeterminate_preserves_reason(handoff):

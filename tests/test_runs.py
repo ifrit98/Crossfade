@@ -600,6 +600,9 @@ def test_w0_at19_output_is_descriptors_only_anchor(store, golden_ms):
     assert out.payload_kind == "structured" and out.parents == [rec.id]
     assert out.produced_by_run == run.run_id
     assert set(out.anchor.descriptors) >= {"mean_delay", "rms_width"}
+    assert store.load_payload(out) == {
+        "descriptors": {name: value.value for name, value in out.anchor.descriptors.items()}
+    }
 
 
 def test_w0_at13_summary_import_keeps_upstream_semantics(store):

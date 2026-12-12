@@ -1,5 +1,13 @@
 # Crossfade: cold-pickup handoff
 
+## Current handoff · December 11, 2026
+
+W0 merged in [PR #3](https://github.com/ifrit98/Crossfade/pull/3). The [synthetic rehearsal](experiments/first_comparison/README.md) exercises the comparison using an archived task, a separate evaluation file and a clean-directory replay. Use the gate in [AGENTS.md](AGENTS.md).
+
+The next decision belongs to the Signals Engineer. Use the [brief](docs/two-domain-comparison-brief.md) and [worksheet](experiments/first_comparison/charter.md) to choose a useful interpretation and an example that could disprove it. The [build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) lists the remaining human and data dependencies. The September snapshot below preserves the earlier branch state, test counts and proposed sequence.
+
+## September snapshot
+
 *Written 2026-09-18 at the end of the first working session. Read this first in a new session. Everything below is verifiable in the repo, the shared docs, or the archive.*
 
 ---

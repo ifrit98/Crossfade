@@ -7,6 +7,7 @@ import hashlib
 import json
 import platform
 import re
+from fractions import Fraction
 from importlib import metadata
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -126,12 +127,17 @@ def predict(run: Run, binding: Binding, charter: Charter) -> Prediction:
         reason = "requested computed width in ms unavailable"
     elif res is None or unc is None:
         reason = "resolution or width uncertainty unavailable"
-    elif q.value - unc > res:
-        reading, reason = "resolved", "width interval lies above resolution"
-    elif q.value + unc <= res:
-        reading, reason = "below_resolution", "width interval lies at or below resolution"
     else:
-        reason = "width interval overlaps resolution"
+        # Compare the recorded decimal values exactly at either endpoint of the interval.
+        width = Fraction(str(q.value))
+        uncertainty = Fraction(str(unc))
+        resolution = Fraction(str(res))
+        if width - uncertainty > resolution:
+            reading, reason = "resolved", "width interval lies above resolution"
+        elif width + uncertainty <= resolution:
+            reading, reason = "below_resolution", "width interval lies at or below resolution"
+        else:
+            reason = "width interval overlaps resolution"
     return Prediction(binding=binding, run=run, reading=reading, reason=reason)
 
 

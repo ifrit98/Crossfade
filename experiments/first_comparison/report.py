@@ -11,10 +11,11 @@ from typing import Literal
 from urllib.parse import quote
 
 import yaml
+from pydantic import Field
 
 from crossfade.records import Store
 from crossfade.runs import load_run
-from experiments.first_comparison.ingest import ROLES, Profile, Strict
+from experiments.first_comparison.ingest import ROLES, Nonnegative, Profile, Strict
 from experiments.first_comparison.reproduce import verify_attempt, verify_software
 from experiments.first_comparison.run import case_digest, digest, open_bundle
 
@@ -23,17 +24,26 @@ class Reference(Strict):
     case_sha256: str
     reading: Literal["resolved", "below_resolution", "insufficient"]
     basis: str | None = None
+    uncertainty_ms: Nonnegative | None = None
 
 
 class Evaluation(Strict):
     scope: Literal["synthetic-engineering-v1"]
-    custodian: str
+    custodian: str = Field(pattern=r"\S")
     reference_exposed_during_execution: bool
     readings: dict[Literal["A", "B", "counterexample"], Reference]
 
 
 def _cell(text: str) -> str:
     return text.replace("|", r"\|").replace("\n", " ")
+
+
+def _measurement(value: float | None, units: str = "ms", *, uncertainty: bool = False) -> str:
+    """Keep distinct values visible when a reading is near the decision boundary."""
+    if value is None:
+        return "unavailable"
+    number = str(value).removesuffix(".0")
+    return f"{'±' if uncertainty else ''}{number} {units}"
 
 
 def render(
@@ -52,6 +62,7 @@ def render(
     if not (root / "index.sqlite").is_file():
         raise ValueError("invalid evaluation: reproduction store unavailable")
     store = Store(root)
+    sources = {}
     try:
         for role in ROLES:
             p = bundle.predictions[role]
@@ -61,7 +72,8 @@ def render(
             ):
                 raise ValueError(f"invalid evaluation: {role} attempt mismatch")
             new = load_run(store, ids["replayed"])
-            for record_id in [p.binding.profile, *p.binding.parents]:
+            sources[role] = store.get(p.binding.source)
+            for record_id in {p.binding.profile, *p.binding.parents} - {p.binding.source}:
                 store.get(record_id)
             verify_attempt(store, bundle, role, new)
     finally:
@@ -104,13 +116,17 @@ def render(
         outcomes.append(verdict)
         q = p.run.result.quantities.get(bundle.charter.quantity)
         res, unc = p.binding.resolution_ms, p.binding.width_uncertainty_ms
-        result = f"{q.value:g} {q.units}" if q else "unavailable"
-        resolution = f"{res:g} ms" if res is not None else "unavailable"
-        uncertainty = f"±{unc:g} ms" if unc is not None else "unavailable"
-        native = f"{ref.reading}. {_cell(basis) or 'basis unavailable'}" if ref else "unavailable"
+        result = _measurement(q.value, q.units) if q else "unavailable"
+        resolution = _measurement(res)
+        uncertainty = _measurement(unc, uncertainty=True)
+        native = "unavailable"
+        if ref:
+            native = f"{ref.reading.replace('_', ' ')}. {_cell(basis) or 'basis unavailable'}"
+            reference_uncertainty = _measurement(ref.uncertainty_ms, uncertainty=True)
+            native += f" Reference uncertainty {reference_uncertainty}."
         rows.append(
             f"| {role} | {result} ({p.run.result.answer}) | {resolution} | {uncertainty} "
-            f"| {p.reading}. {p.reason} | {native} | {verdict} |"
+            f"| {p.reading.replace('_', ' ')} ({p.reason}) | {native} | {verdict} |"
         )
     outcome = (
         "contradicted for these cases"
@@ -124,18 +140,28 @@ def render(
         "",
         f"**Fixture outcome — {outcome}.**",
         "",
-        "Two constructed observations and one dependent view exercise the handoff. "
-        "Any agreement is with a fixture reading of those samples. Independent measurements, "
-        "measurement uncertainty and field applicability remain open.",
+        "Does the same rule give the expected reading on B and on a second view of A? "
+        "This rehearsal checks arithmetic on two constructed profiles. The reference readings "
+        "use those same samples.",
+        "",
+        "The fixture calls the width resolved when its entire uncertainty interval lies above "
+        "the declared resolution. An interval at or below that limit gives a below-resolution "
+        "reading. Overlap or missing evidence leaves the reading indeterminate.",
         "",
         "| Case | Computed width (W0 answer) | Resolution | Assumed width uncertainty "
         "| Reading before evaluation | Native fixture reading and basis | Agreement |",
         "| --- | --- | --- | --- | --- | --- | --- |",
         *rows,
         "",
-        "A and its counterexample share all samples. The alternate resolution illustrates "
-        "why the same width can support a different reading. W0 reports a partial answer "
-        "when normalized width has no supplied reference time.",
+        "## What the samples establish",
+        "",
+        "RMS width describes how far the supplied point weights spread around their mean delay. "
+        "Different profiles can have the same width. Recovering the profile shape requires the "
+        "original samples. The physical cause of the spread remains open.",
+        "",
+        "The counterexample reuses A’s samples with a separate resolution setting. "
+        "It adds no independent observation. The fixture omits the reference time for "
+        "normalized width, so W0 can report a partial answer with a usable RMS width.",
         "",
         "## Evidence",
         "",
@@ -150,13 +176,16 @@ def render(
     for role in ROLES:
         p = bundle.predictions[role]
         replayed = check["attempts"][role]["replayed"]
-        evidence = [
-            link(r, root / "records" / f"{r}.json")
-            for r in [p.binding.source, p.binding.profile, *p.run.result.outputs]
-        ]
+        records = [("source", p.binding.source), ("profile", p.binding.profile)]
+        records.extend(("output", output) for output in p.run.result.outputs)
+        evidence = [link("original samples", root / sources[role].payload_ref)]
+        evidence.extend(
+            link(f"{label} {record_id}", root / "records" / f"{record_id}.json")
+            for label, record_id in records
+        )
         lines.append(
             f"- {role} · original `{p.run.run_id}` · "
-            + link(replayed, root / "runs" / f"{replayed}.json")
+            + link(f"replay {replayed}", root / "runs" / f"{replayed}.json")
             + " · "
             + " · ".join(evidence)
         )
