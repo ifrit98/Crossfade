@@ -1,6 +1,6 @@
 # First two-domain comparison implementation plan
 
-**Draft for Signals Engineer review · December 9, 2026 · Updated December 12 after [PR #12](https://github.com/ifrit98/Crossfade/pull/12)**
+**Draft for Signals Engineer review · December 9, 2026 · Updated December 12 · [Delivered work](../../../plans/implementation-order.md#what-has-shipped)**
 
 **Goal.** Take one interpretation the engineer trusts on an acoustic channel record, apply it to a second domain under a rule fixed in advance, and identify where that interpretation holds or breaks. The deliverable is a side-by-side case report that a colleague can reproduce and challenge. [One-page comparison brief](../../two-domain-comparison-brief.md) · [Transcript review](../../../reviews/2026-12-09-signals-engineer-intent.md)
 
@@ -77,7 +77,9 @@ E0–E4 here are workflow steps for one comparison. The [evaluation protocol](..
 Follow the [locked setup](../../../README.md#running-the-w0-workbench). From the checkout root, run the focused checks and then the [repository gate](../../../AGENTS.md).
 
 ```sh
-.venv/bin/python -m pytest -q tests/test_first_comparison.py tests/test_adversarial_comparison.py tests/test_runs.py tests/test_cli.py
+.venv/bin/python -m pytest -q tests/test_first_comparison.py tests/test_adversarial_comparison.py tests/test_comparison_checks.py tests/test_runs.py tests/test_cli.py
 ```
+
+For handoff changes, also [exercise both bundles through the reviewer helper](../../../experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks). The shell test runs separately from pytest in CI. Keep the colleague's original packet and reply separate from these local checks.
 
 Test each new behavior. Record any change to shared records, tasks, runs, results or CF rules in the [contracts](../../../build_pack/01_contracts.md) or the relevant slice PRD.

@@ -19,7 +19,7 @@ python_bin="$project/.venv/bin/python"
 export PYTHONPATH="$project"
 ```
 
-For a local end-to-end check, run `sh experiments/first_comparison/rehearse.sh "$new_directory"` with a path that does not yet exist. The script keeps the digest in `prediction.sha256`, copies only the bundle into `review/` and produces both `review/blind.md` and `review/comparison.md`. This exercises the complete software path on one machine. Use the separate steps below for an independent reviewer.
+For a local end-to-end check, use the [default rehearsal command](../../README.md#running-the-w0-workbench). The script keeps the digest in `prediction.sha256`, copies only the bundle into `review/` and produces both `review/blind.md` and `review/comparison.md`. To [exercise the paired packet locally](rehearsal-checks.md#reproduce-the-checks), run the shell test. The manual steps below cover a single bundle.
 
 ## Same width, different profiles
 
@@ -80,7 +80,20 @@ Compare the expected and installed values in `verification.json`. Keep the faile
 - For a `source_sha256` difference, check the named files against that commit, including any added or missing modules. A dirty producer checkout may require recovering the exact source bytes from the producer.
 - A system or machine difference requires a matching host.
 
+## Record a first reading before evaluation
+
+After a successful replay, run this in the review directory for either example.
+
+```sh
+"$python_bin" -m experiments.first_comparison.report \
+    --bundle bundle --repro replay --out blind.md
+```
+
+Open `blind.md`. With no key, the overall outcome should be inconclusive. Check the original samples under Evidence and record which judgments you would carry over to B or withhold. Note any results you saw in advance. If replay failed, preserve the attempt and resolve the discrepancy before continuing.
+
 ## Release the fixture reference and render the report
+
+Use the matching key. The command below is for the default example. For the other example, replace `synthetic.yaml` with `adversarial.yaml`.
 
 ```sh
 "$python_bin" -m experiments.first_comparison.report \
@@ -105,7 +118,7 @@ See the [independent arithmetic, source matching and custody checks](rehearsal-c
 
 Use the [comparison brief](../../docs/two-domain-comparison-brief.md), [source plan](source-plan.md), [decision sheet](../../output/pdf/comparison-decision.pdf) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data.
 
-For the independent rehearsal, keep this short record with the reviewer's verification file.
+For a [paired review](send-review.md#when-the-reply-arrives), keep the completed [review record](reviewer/review-record.md) and both verification files. For a single bundle, keep the following notes with its verification file.
 
 | Reviewer records | Evidence |
 | --- | --- |

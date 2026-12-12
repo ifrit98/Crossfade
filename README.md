@@ -1,6 +1,6 @@
 # Crossfade
 
-**Reviewing a delivered replay?** Start with the [packet guide](experiments/first_comparison/reviewer/README.md) in your extracted folder. Save the results below for after your first reading.
+**Received a reviewer ZIP?** Open `README.md` in the extracted folder and follow its [packet guide](experiments/first_comparison/reviewer/README.md). Use the commit in `revision.txt`. Stop here until you have recorded your first impressions. The results below contain answers.
 
 Crossfade asks when an interpretation from one wave-propagation measurement carries over to another. The current workbench preserves supplied profiles, computes a shared descriptor, and lets a colleague replay the result and inspect the evidence. Learned transfer is a research question for a later trial.
 
@@ -21,11 +21,12 @@ Without the key, both reports are inconclusive. Each rehearsal uses two construc
 
 | Document | Audience | What it is |
 | --- | --- | --- |
+| [Sender checklist](experiments/first_comparison/send-review.md) · [Reviewer guide](experiments/first_comparison/reviewer/README.md) | Producer and colleague | Check the host, deliver two sealed examples and separate checksums, pause before evaluation and return three files |
 | [First comparison brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | Choose two records, a shared interpretation, and a case where the analogy breaks |
 | [Literature and source review](reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) | Signals Engineer and domain contributors | Compare the measured evidence, candidate records and limits of RMS delay spread |
 | [Source plan](experiments/first_comparison/source-plan.md) · [Fillable decision sheet](output/pdf/comparison-decision.pdf) | Experiment lead and reference custodian | Choose a retrospective or held-out check, revise the question, or defer selection |
 | [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | See what the rehearsals cover and what still needs approval, independent replay and native evidence |
-| [Synthetic comparison handoff](experiments/first_comparison/README.md) | Implementer and independent reviewer | Run two constructed profiles and a dependent control, replay from a sealed bundle, and inspect a side-by-side report |
+| [Synthetic comparison commands](experiments/first_comparison/README.md) | Implementer | Run an individual example, replay from a sealed bundle and inspect a side-by-side report |
 
 The [rehearsal checks](experiments/first_comparison/rehearsal-checks.md) show how to verify the arithmetic independently, assess possible duplicate observations and handle a broken seal or exposed reference.
 

@@ -2,13 +2,15 @@
 
 ## Current handoff · December 12, 2026
 
-Start with the [roadmap](plans/implementation-order.md) for merged work through [PR #12](https://github.com/ifrit98/Crossfade/pull/12) and the next decisions. Follow the [locked setup](README.md#running-the-w0-workbench) and [repository gate](AGENTS.md). Run both [synthetic rehearsals](experiments/first_comparison/README.md) to see how exact replay can accompany either agreement or an inconclusive result.
+**Reviewing a delivered packet?** Start with the [packet guide](experiments/first_comparison/reviewer/README.md) in the extracted folder. Use the revision supplied with it and save the project documents for after your first reading.
+
+**Picking up development?** Start with the [roadmap](plans/implementation-order.md) for merged work and the next decisions. Follow the [locked setup](README.md#running-the-w0-workbench) and [repository gate](AGENTS.md). [Reproduce the checks](experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks) to exercise both synthetic examples and the reviewer workflow on your checkout.
 
 The [evidence review](reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) and [source plan](experiments/first_comparison/source-plan.md) cover published methods and public metadata. Actual measurements and the study design await approval. For the independent replay, follow the [sender checklist](experiments/first_comparison/send-review.md) and give the reviewer the [packet instructions](experiments/first_comparison/reviewer/README.md). Keep the evaluated walkthrough for after the first reading.
 
 For the meeting, bring the [brief](docs/two-domain-comparison-brief.md), the [decision sheet](output/pdf/comparison-decision.pdf), the offline walkthrough and the [worksheet](experiments/first_comparison/charter.md). The [build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) keeps real observations and scientific acceptance open pending the engineer's decisions.
 
-The snapshot below preserves earlier branches, test counts and proposals. Its [conventions](#8-conventions-to-keep) describe how to maintain the shared document exports.
+The September snapshot below preserves earlier branches, test counts and proposals. Use the current roadmap for priorities and the [conventions](#8-conventions-to-keep) for maintaining the shared document exports.
 
 ## September snapshot
 

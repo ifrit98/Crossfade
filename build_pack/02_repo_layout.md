@@ -1,6 +1,6 @@
 # 02. Repository layout
 
-This is the implementation through [PR #12](https://github.com/ifrit98/Crossfade/pull/12). The [original proposed layout](https://github.com/ifrit98/Crossfade/blob/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3/build_pack/02_repo_layout.md) also describes later slices. See the [roadmap](../plans/implementation-order.md) for their dependencies.
+This guide covers the W0 workbench, synthetic comparisons and reviewer handoff on `main`. The [roadmap](../plans/implementation-order.md) tracks merged changes and remaining decisions. The [original proposed layout](https://github.com/ifrit98/Crossfade/blob/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3/build_pack/02_repo_layout.md) also describes later slices.
 
 ## Tree
 
@@ -66,3 +66,5 @@ The [comparison scripts](../experiments/first_comparison/) handle conversions, r
 [pyproject.toml](../pyproject.toml) declares runtime and development dependencies. Use [uv.lock](../uv.lock) for the shared rehearsal. Run the [repository gate](../AGENTS.md) locally. [CI](../.github/workflows/ci.yml) checks dependencies, lint, formatting, tests and both handoffs on pull requests and pushes to `main`.
 
 W0 acceptance IDs map to tests such as `test_w0_at20_demo_sequence`. See [pack checks](../tests/test_packs.py), [replay checks](../tests/test_runs.py), [comparison checks](../tests/test_first_comparison.py) and [information-loss checks](../tests/test_adversarial_comparison.py).
+
+The Python suite includes [independent arithmetic and reference checks](../tests/test_comparison_checks.py). CI also runs a [shell test](../tests/test_reviewer_packet.sh) against both generated bundles. [Run both checks locally](../experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks) when changing the [reviewer templates](../experiments/first_comparison/reviewer/) or the handoff.
