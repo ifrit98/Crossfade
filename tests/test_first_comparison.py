@@ -293,11 +293,39 @@ def test_fixture_semantic_replay_differences_block_report(handoff, tmp_path):
 
 
 def test_fixture_requires_matching_software(handoff, tmp_path, monkeypatch):
-    monkeypatch.setattr(reproduce, "software", lambda: {"distributions": {"numpy": "changed"}})
-    with pytest.raises(ValueError, match="software differs: distributions"):
-        reproduce.reproduce(handoff[1], tmp_path / "repro")
-    with pytest.raises(ValueError, match="software differs: distributions"):
-        report.render(handoff[1], tmp_path / "repro", None)
+    installed = run.software()
+    expected_python = installed["python"]
+    installed["python"] = "other"
+    packages = installed["distributions"]
+    expected_numpy = packages["numpy"]
+    packages["numpy"] = "changed"
+    missing = packages.pop("xarray")
+    sources = installed["source_sha256"]
+    original = sources["crossfade/runs.py"]
+    modified = "0" * 64
+    sources["crossfade/runs.py"] = modified
+    sources["crossfade/added.py"] = "1" * 64
+    monkeypatch.setattr(reproduce, "software", lambda: installed)
+
+    out = tmp_path / "repro"
+    with pytest.raises(ValueError, match="software differs") as error:
+        reproduce.reproduce(handoff[1], out)
+    check = json.loads((out / "verification.json").read_text())
+    assert not check["verified"] and check["attempts"] == {}
+    assert not (out / "store").exists()
+    message = check["error"]
+    assert message == str(error.value)
+    assert f"python: expected {expected_python!r}, installed 'other'" in message
+    assert f"distributions.numpy: expected {expected_numpy!r}, installed 'changed'" in message
+    assert f"distributions.xarray: expected {missing!r}, installed <absent>" in message
+    assert (
+        f"source_sha256.crossfade/runs.py: expected {original!r}, installed {modified!r}" in message
+    )
+    assert "source_sha256.crossfade/added.py: expected <absent>, installed" in message
+    assert "crossfade/records.py" not in message
+    with pytest.raises(ValueError, match="software differs") as report_error:
+        report.render(handoff[1], out, None)
+    assert str(report_error.value) == message
 
 
 def test_software_identifies_pack_initializer(tmp_path, monkeypatch):
