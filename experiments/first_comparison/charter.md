@@ -2,6 +2,20 @@
 
 **Status — open for the Signals Engineer.** The executable [fixture rule](charter.yaml) exercises the reporting path. Complete the design with the engineer before a real comparison. Use opaque locators for private records.
 
+Start with the [source plan](source-plan.md) and [meeting sheet](../../output/pdf/comparison-decision.pdf). Complete this worksheet in an approved location. Keep target answers and private identifiers out of the public repository.
+
+## Record the decision
+
+| Field | Entry |
+| --- | --- |
+| Date, revision, decision owner and reviewers | Open |
+| Disposition, rationale and next owner | Open · proceed, revise or defer |
+| Intended check and permitted conclusion | Open · retrospective consistency or prediction on an unseen B |
+| A and B manifest locators, scope of use and dependencies | Open · include any overlap by session, sounding or processing |
+| Claim, counterevidence and abstention conditions agreed | Open |
+| Reference custodian, prior exposure and release condition | Open · keep the answer in the separate record below |
+| Remaining blockers and who will resolve them | Open |
+
 ## Freeze the design before viewing the target reading
 
 | Decision | Record before execution |

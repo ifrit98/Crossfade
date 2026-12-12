@@ -1,5 +1,9 @@
 # Sources for build pack v0.3
 
+## December 12 comparison review
+
+The [literature review](../reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) connects primary studies to the [candidate source checks](../experiments/first_comparison/source-plan.md). Zenodo listings establish which products are advertised. No observation files were inspected. The September inventory below records the earlier review scope.
+
 ## Project documents read in full
 
 - `archive/context.md` — transcript of the sonar and ML leads' conversation

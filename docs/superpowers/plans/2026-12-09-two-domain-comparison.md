@@ -6,7 +6,7 @@
 
 **Architecture.** Use W0's local store, single-record operations, typed results, and explicit registry. Run each approved observation separately. A small experiment script binds the roles A, B, and counterexample to immutable input and run IDs. A separate evaluation step joins the sealed predictions to the reference readings. This fits the existing Python, Pydantic, xarray/Zarr, SQLite, pytest, and Ruff stack.
 
-**Current decision.** The real comparison awaits the engineer's approval at E0. Use the [roadmap](../../../plans/implementation-order.md#before-the-signals-engineer-meeting) to prepare the evidence, source inventory and independent rehearsal. The [W0 workbench](../../../build_pack/prds/PRD-W0-workbench.md) computes a weighted width on supplied point weights. Estimating a profile from a raw recording requires a separate method and validation.
+**Current decision.** The real comparison awaits the engineer's approval at E0. The [literature review](../../../reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) and [source plan](../../../experiments/first_comparison/source-plan.md) identify provisional sources. The [roadmap](../../../plans/implementation-order.md#before-the-signals-engineer-meeting) tracks the independent rehearsal. The [W0 workbench](../../../build_pack/prds/PRD-W0-workbench.md) computes a weighted width on supplied point weights. Estimating a profile from a raw recording requires a separate method and validation.
 
 ## Engineering rehearsal status
 
@@ -47,6 +47,7 @@ E0–E4 here are workflow steps for one comparison. The [evaluation protocol](..
 ### E0 · Choose a claim the engineer would use
 
 - [ ] Use the [brief](../../two-domain-comparison-brief.md) to capture the engineer's interpretation of A in their own terms. Identify a disconfirming observation, a misleading case and a reusable judgment or processing step on B. Revise or defer the proposal if it lacks value.
+- [ ] Use the [meeting sheet](../../../output/pdf/comparison-decision.pdf) to choose a retrospective consistency check or a held-out test. Match each reference to the exact observation. Account for overlapping releases and shared processing. If the question calls for an unseen target, keep the public HF examples for preparation.
 - [ ] Complete a dated copy of the [worksheet](../../../experiments/first_comparison/charter.md). Record permission and opaque source locators. Fix the rule, abstention conditions and criteria for support, contradiction and insufficient evidence before viewing B's answer. Keep unresolved bounds open.
 - [ ] Have the custodian separately version B's native reading and the expected control outcome. Record prior exposure, readers and release timing. Prior knowledge of B makes the exercise retrospective. A blind study would need fresh evidence.
 

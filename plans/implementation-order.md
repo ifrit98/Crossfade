@@ -17,15 +17,15 @@ Both rehearsals use constructed samples and public answer keys. Successful repla
 
 ## Before the Signals Engineer meeting
 
-1. **Review the evidence.** Start with the [engineer's questions](../reviews/2026-12-09-signals-engineer-intent.md#the-engineers-approach) and [existing sources](../build_pack/sources.md). Make a short table of primary sources for each domain. Record what was measured or simulated, the native quantity and reference, how windowing and resolution affect the reading, and which ambiguities survive. Identify a failure case and an alternative interpretation to discuss.
-2. **Check source feasibility.** For each candidate, document permission, provenance, available profile or raw-only data, time units, energy per bin or density with bin widths, sample rate, window, mask, resolution and uncertainty. Identify shared inputs and who could hold the native reading without disclosing it. Use the [manifest fields](../build_pack/templates/data_manifest.md) and leave gaps open. The [later research candidates](../build_pack/06_data_and_simulators.md#2-public-data-candidates-for-the-reality-gate) have no approval for this comparison. Keep private details outside the public repository.
-3. **Arrange a separate replay.** Have a second engineer follow the [handoff](../experiments/first_comparison/README.md#signals-engineer-handoff) using a matching platform, the same commit, the bundle and a separately retained digest. Keep the verification file and log what they reused on B, repeated or needed help with. Record time only if observed.
+1. **Evidence review complete.** The [field studies and source assessment](../reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) distinguish RMS spread from duration, peak separation and physical attribution. The engineer still needs to identify the judgment worth testing.
+2. **Catalog screening complete.** The [source plan](../experiments/first_comparison/source-plan.md) identifies an acoustic channel estimate and two overlapping HF releases. Internal use, file conventions, resolution, uncertainty, reference independence and the actual observations remain open. The [W2 data candidates](../build_pack/06_data_and_simulators.md#2-public-data-candidates-for-the-reality-gate) serve a separate purpose.
+3. **Next, arrange an independent synthetic replay.** Have a second engineer follow the [handoff](../experiments/first_comparison/README.md#signals-engineer-handoff) using a matching platform, the same commit, the bundle and a separately retained digest. Keep the verification file and log what they reused on B, repeated or needed help with. Record time only if observed.
 
 ## At the meeting
 
 Use the [one-page brief](../docs/two-domain-comparison-brief.md) and the offline walkthrough. Before revealing the shapes, ask what the two numbers tell the engineer and when they would withhold judgment. Then identify a native reading they trust, what could disprove its reuse and which work a colleague could carry over.
 
-Complete the [charter worksheet](../experiments/first_comparison/charter.md) or record why the comparison needs revision or deferral. If the preferred pair is unavailable, discuss room acoustics and laboratory RF as a separate candidate. Keep the native reading for B and the expected control outcome with the custodian.
+Use the [decision sheet](../output/pdf/comparison-decision.pdf) to record whether a retrospective check would help, whether an unseen target is required, or why the proposed pair needs revision. Complete the [charter worksheet](../experiments/first_comparison/charter.md) or record why the comparison needs revision or deferral. If the preferred pair is unavailable, discuss room acoustics and laboratory RF as a separate candidate. Keep the native reading for B and the expected control outcome with the custodian.
 
 ## Next experiment
 

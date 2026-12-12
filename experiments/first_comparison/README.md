@@ -97,7 +97,7 @@ Open `comparison.md` for the readings, resolution limits and evidence. Follow th
 
 ## Signals Engineer handoff
 
-Use the [comparison brief](../../docs/two-domain-comparison-brief.md) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data.
+Use the [comparison brief](../../docs/two-domain-comparison-brief.md), [source plan](source-plan.md), [decision sheet](../../output/pdf/comparison-decision.pdf) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data.
 
 For the independent rehearsal, keep this short record with the reviewer's verification file.
 
