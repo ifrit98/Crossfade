@@ -15,7 +15,7 @@ An engineer ingests a supplied delay-power profile, computes its weighted RMS wi
 
 `records.py`, `tasks.py`, `packs.py`, `runs.py`, `db.py`, `cli.py`; the two fixture packs; two TaskSpecs; the fixtures directory with reference answers stored independently of any implementation.
 
-**Non-goals.** `bench.py` beyond a stub; any estimator of an unknown channel; any simulator; any model; any UI; any fusion; any network access.
+**Non-goals.** The general benchmark, channel estimation, simulators, models, a user interface beyond the CLI, fusion and network access.
 
 ## Task T0
 
@@ -54,7 +54,7 @@ At execution, `diagnostics.reasons` lists `duplicate_name:<name>` once per repea
 | W0-F09 | `runs.replay()` re-executes and compares by the op's determinism contract; it refuses a `tolerance` op until that comparison is defined | CF-10 |
 | W0-F10 | `Result` serialization uses the enum states; a deterministic op's uncertainty is `not_applicable` and never a number | CF-08, CF-09, CF-13 |
 | W0-F11 | `profile_fixture` stores the computed scalar descriptors in a structured JSON payload. The `descriptors_only` anchor carries their units and definitions. | CF-07 |
-| W0-F12 | `cli` exposes ingest, inspect, assess, run, replay, export; each is one function call | — |
+| W0-F12 | The [CLI](../02_repo_layout.md#cli) exposes ingest, inspect, assess, run, replay, verify and export. Each is one function call. | — |
 
 ## Implementation notes (branch `w0-workbench`)
 

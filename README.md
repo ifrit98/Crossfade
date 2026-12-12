@@ -2,15 +2,35 @@
 
 Crossfade asks when an interpretation from one wave-propagation measurement carries over to another. The current workbench preserves supplied profiles, computes a shared descriptor, and lets a colleague replay the result and inspect the evidence. Learned transfer is a research question for a later trial.
 
+## Status
+
+The local W0 workbench and two synthetic rehearsals are on `main`. Both start from supplied profiles. Estimating a channel from raw recordings and attributing arrivals to sources remain open.
+
+| [Run a rehearsal](#running-the-w0-workbench) | What to inspect | Outcome after releasing the arithmetic key |
+| --- | --- | --- |
+| Default | A supplies bin energies. B supplies densities and bin widths. A second view of A changes only the declared resolution. | Supported for these constructed cases |
+| [Adversarial](#what-does-a-width-leave-out) | Both means are 2 ms and both RMS widths are 1 ms. A has 0% of its weight at the mean and B has 75%. On the second view of A, the width interval straddles the declared resolution. | Inconclusive even with exact replay |
+
+Without the key, both reports are inconclusive. Each rehearsal uses two constructed observations and one dependent control. The next scientific decision is for the Signals Engineer to choose a useful interpretation, authorized records and a case that could disprove it.
+
+**[Roadmap and meeting preparation](plans/implementation-order.md)** · [Charter worksheet](experiments/first_comparison/charter.md) · [Separate internal AI tooling proposal](build_pack/prds/PRD-internal-ai-tools.md)
+
 ## Documents
 
 | Document | Audience | What it is |
 | --- | --- | --- |
 | [First comparison brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | Choose two records, a shared interpretation, and a case where the analogy breaks |
-| [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | Run the frozen comparison, reproduce it, and judge the result against the native readings |
+| [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | See what the rehearsals cover and what still needs approval, independent replay and native evidence |
 | [Synthetic comparison handoff](experiments/first_comparison/README.md) | Implementer and independent reviewer | Run two constructed profiles and a dependent control, replay from a sealed bundle, and inspect a side-by-side report |
+
+### Design references
+
+The specification, explainers and diagrams describe a broader proposed system. See the [implemented layout and CLI](build_pack/02_repo_layout.md) for what runs today.
+
+| Document | Audience | What it covers |
+| --- | --- | --- |
 | [Crossfade in Two Pages](docs/Crossfade-in-Two-Pages.md) | Signals experts | The physics, the choices, and how the ML and LLM pieces fit, in about 1,400 words |
-| [Crossfade Technical Spec](docs/Crossfade-Technical-Spec.md) | Engineers and reviewers | v0.3 of the full specification: contracts, architecture, evaluation protocol, build slices, open questions, sources |
+| [Crossfade Technical Spec](docs/Crossfade-Technical-Spec.md) | Engineers and reviewers | v0.3 contracts, architecture, evaluation protocol, proposed slices, open questions and sources |
 | [Build pack v0.3](build_pack/README.md) | Implementers | Meta-architecture, the five contracts, repo layout, evaluation protocol, slices W0 to W3, decision register, PRDs, templates |
 | [Crossfade: The Mathematics in Three Pages](docs/tex/crossfade-math-brief.tex) | The signals lead, first read | LaTeX. The math edition condensed to three pages with the same nine checks; PDF alongside |
 | [Crossfade: The Mathematics to Check](docs/tex/crossfade-math.tex) | The signals lead | LaTeX. Every equation the platform relies on, with nine numbered checks; two are on the critical path. Build with `make -C docs/tex` (tectonic) |
@@ -21,16 +41,14 @@ Crossfade asks when an interpretation from one wave-propagation measurement carr
 
 ```
 docs/          technical spec, engineer briefs, build plans, and LaTeX sources in docs/tex/
-build_pack/    build pack v0.3, the implementation record for the spec
+build_pack/    build pack v0.3, contracts, implementation notes and proposed work
 archive/       how we got here: the transcript, the two original plans, the synthesis,
                the v0.2 review and responses, the superseded v0.2 build pack, the v0.1 spec export
 crossfade/     the W0 workbench package on main
+packs/         registered profile and summary fixtures
+plans/         current implementation order
 experiments/   the synthetic comparison and Signals Engineer handoff
 ```
-
-## Status
-
-W0 is merged on `main`. The next milestone is one reproducible two-domain comparison selected by the Signals Engineer. The result will inform the W1 and W2 research decisions. The [internal AI tooling proposal](build_pack/prds/PRD-internal-ai-tools.md) has separate users, sponsorship, and acceptance criteria.
 
 ## Running the W0 workbench
 

@@ -1,6 +1,6 @@
 # PRD-W2 — Research charter: second domain and transfer trial
 
-**Status:** Charter. The software parts are ready; the scientific parts have open inputs listed at the end. A positive result is not promised; a valid report in any direction completes the slice.
+**Proposed research charter.** The trial software and scientific inputs remain open. Revisit this design after the [first comparison](../../plans/implementation-order.md#next-experiment) and W1. A valid report in any direction completes the scientific work.
 **Owner:** Model engineer with the pack engineer and the sonar lead. **Reviewers:** Core engineer, numerical reviewer.
 **Dependencies:** W1 complete; W1 split policy frozen and test membership hashed before any pretraining begins (CF-16).
 **Contracts:** No new types. Adds `packs/hf_sim`, `packs/sonar_sim/models.py`, `packs/hf_sim/models.py`.

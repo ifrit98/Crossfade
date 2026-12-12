@@ -1,116 +1,68 @@
 # 02. Repository layout
 
+This is the implementation through [PR #12](https://github.com/ifrit98/Crossfade/pull/12). The [original proposed layout](https://github.com/ifrit98/Crossfade/blob/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3/build_pack/02_repo_layout.md) also describes later slices. See the [roadmap](../plans/implementation-order.md) for their dependencies.
+
 ## Tree
 
-```
+```text
 crossfade/
-├── pyproject.toml            # package metadata; deps below; pytest and ruff config
-├── crossfade.toml            # explicit pack list, store path, worker limits
-├── crossfade/
-│   ├── __init__.py
-│   ├── records.py            # Record model; store put/get/verify; hashing; pint validation; zarr and JSON io
-│   ├── tasks.py              # TaskSpec model; YAML loader; field availability classes
-│   ├── packs.py              # Operation protocol; Assessment; registry from crossfade.toml; conformance helpers
-│   ├── runs.py               # Run and Result models; execute(); replay(); subprocess worker
-│   ├── bench.py              # ExperimentSpec; SplitManifest; leakage checker; feature firewall; aggregation; Report; claim index
-│   ├── db.py                 # SQLite schema: records, runs, reports; open/migrate; ~80 lines
-│   └── cli.py                # ingest, inspect, assess, run, replay, bench, report, export; argparse
-├── packs/
-│   ├── profile_fixture/      # W0: T0 weighted RMS width; descriptors_only anchor
-│   ├── summary_fixture/      # W0: C0 structured summary; import_summary only
-│   ├── sonar_sim/            # W1: image-source waveguide simulator; PDP estimators; beamform-STFT transform
-│   └── hf_sim/               # W2: multimode skywave simulator; delay-Doppler estimators
-├── tasks/                    # TaskSpec YAML files, versioned by filename
-│   ├── profile.weighted_rms_width.v0.1.yaml
-│   ├── summary.compare.v0.1.yaml
-│   ├── pdp.rms_delay_spread.v0.1.yaml
-│   └── pdp.arrival_count.v0.1.yaml
-├── experiments/              # ExperimentSpec YAML files for the bench
-├── fixtures/                 # golden inputs and reference answers, stored independently of implementations
-├── tests/
-│   ├── test_records.py
-│   ├── test_tasks.py
-│   ├── test_packs_conformance.py   # parametrized over every registered pack
-│   ├── test_runs.py
-│   ├── test_bench.py
-│   └── test_w0_demo.py             # the end-to-end W0 acceptance run
-└── store/                    # created at runtime; gitignored
-    ├── blobs/<sha256>        # payloads: zarr directories or JSON files
-    ├── records/<id>.json
-    ├── runs/<id>.json
-    ├── reports/<id>.json
-    └── index.sqlite
+├── pyproject.toml                 package, dependencies, pytest and Ruff
+├── .python-version                shared rehearsal interpreter
+├── uv.lock                        dependency lock
+├── crossfade.toml                 explicit pack list
+├── crossfade/                     local W0 workbench
+├── packs/                         profile_fixture/ and summary_fixture/
+├── tasks/                         profile.weighted_rms_width.v0.1.yaml and summary.compare.v0.1.yaml
+├── fixtures/t0_golden.json        W0 reference examples
+├── experiments/first_comparison/  synthetic cases, rules, separate keys, scripts and handoff
+├── tests/                         workbench and comparison tests
+└── .github/workflows/ci.yml       Linux checks and both rehearsals
 ```
 
 ## Module responsibilities
 
-| Module | Owns | Does not own | Budget |
-|---|---|---|---|
-| `records.py` | `Record` model; `put(payload, manifest) -> Record`; `get(id)`; `verify(id)`; byte and manifest hashing; pint check at `put`; zarr write and read for arrays; JSON for structured | Any interpretation of what the record means | 350 |
-| `tasks.py` | `TaskSpec` model; `load(path)`; the five field availability classes; `allowed_fields(task, phase)` | Any estimator | 150 |
-| `packs.py` | `Operation` protocol; `Assessment`; `registry()` reading `crossfade.toml`; `conformance(pack)` helpers used by the parametrized test | Any operation implementation | 200 |
-| `runs.py` | `Run`, `Result`, the five state enums; `execute(task, op, record, params) -> Run`; `replay(run_id) -> Run`; subprocess worker with resource limit; atomic publication of outputs then run | Metrics, comparisons | 350 |
-| `bench.py` | `ExperimentSpec`; `SplitManifest`; `check_leakage()`; `firewall(task, phase)`; `aggregate()`; `Report`, `Claim`, `Mapping`; `claim_index()` | Training loops (those live in `packs/*/models.py`) | 500 by end of W1 |
-| `db.py` | Three tables; open; migrate; row helpers | Anything semantic | 80 |
-| `cli.py` | Eight subcommands mapping one-to-one to module functions | Logic | 150 |
+| Module | Implemented responsibility |
+| --- | --- |
+| [records.py](../crossfade/records.py) | Validate units, store arrays and structured payloads, track lineage and verify integrity |
+| [tasks.py](../crossfade/tasks.py) | Load task specifications and classify field availability |
+| [packs.py](../crossfade/packs.py) | Define the operation protocol, load explicitly registered packs and assess eligibility |
+| [runs.py](../crossfade/runs.py) | Execute a single operation in a subprocess, archive the task, publish a run and compare replay results |
+| [db.py](../crossfade/db.py) | Set up the SQLite index |
+| [cli.py](../crossfade/cli.py) | Parse commands, read input files and print results |
 
-## Dependencies
-
-| Package | Role | Tag |
-|---|---|---|
-| `pydantic>=2.11` | All record types; the worker validates params with `by_name` (added in 2.11) | [P] |
-| `numpy`, `scipy` | Estimators, simulators | [P] |
-| `xarray`, `zarr` | Labeled arrays and their storage | [P] |
-| `pint` | Unit validation at ingest | [P] |
-| `pyyaml` | TaskSpec and ExperimentSpec files | [P] |
-| `pytest` | Tests | [P] |
-| `ruff` | Lint and format | [P] |
-| `torch` | W2 models only; not a core dependency | [P], W2 |
-| `sbi` | W2 uncertainty where a forward model exists; optional | [P], W2 |
-
-Nothing else in W0 to W3. A proposed dependency is reviewed against the one-sentence rule.
+The local store defaults to `store/`. Look under `blobs/` for Zarr or JSON payloads, `records/` for manifests, `tasks/` for archived task snapshots and `runs/` for run records. The index is `index.sqlite`. The [synthetic handoff](../experiments/first_comparison/README.md) uses separate execution and replay stores. Its Markdown reports and optional HTML walkthrough live in the review directory.
 
 ## CLI
 
-Eight subcommands. Each is a thin wrapper over one module function; no logic lives in `cli.py`.
+After the [locked setup](../README.md#running-the-w0-workbench), run `.venv/bin/crossfade --help` from the checkout root. Set optional `--store PATH` and `--config FILE` before the subcommand. The following arguments match the W0 parser.
 
-```
-crossfade ingest   <payload> --manifest <yaml> [--kind observation|representation|anchor_estimate|summary]
-crossfade inspect  <record_id | run_id | report_id>
-crossfade assess   <task_yaml> <record_id> [--op <op_id>]
-crossfade run      <task_yaml> <record_id> --op <op_id> [--params <yaml>] [--seed N]
-crossfade replay   <run_id>
-crossfade bench    <experiment_yaml>
-crossfade report   <report_id> [--claims]
-crossfade export   <out_dir>
-```
-
-`inspect` prints the record, its parents, and every run that consumed it. `export` tars the store and dumps the SQLite tables. There is no `serve`.
-
-## Pack layout
-
-```
-packs/sonar_sim/
-├── __init__.py       # CORE_API_VERSION = 1; OPERATIONS = [...]; REGIME = {...}; TRANSFORMS = [...]
-├── manifest.toml     # name, version, fixtures, data_use defaults
-├── sim.py            # the image-source waveguide generator (W1)
-├── ops.py            # Operation implementations
-├── models.py         # W2 only: encoders, heads
-├── fixtures/         # golden inputs and answers for this pack
-└── tests/            # pack-specific tests beyond conformance
+```text
+ingest   --manifest MANIFEST payload
+inspect  id
+assess   --op OP [--params PARAMS] [--seed SEED] task record
+run      --op OP [--params PARAMS] [--seed SEED] task record
+replay   run_id
+verify
+export   out_dir
 ```
 
-Registration is one line in `crossfade.toml`:
+- `ingest` reads JSON or a Zarr directory and a YAML manifest. `inspect` accepts a run ID or a record ID. For a record it also lists consuming runs.
+- `assess` and `run` take a task YAML path, a record ID and a registered operation ID. Parameters come from a YAML file. Only execution uses the seed.
+- `verify` checks the store for mismatches and orphans. A mismatch gives a nonzero exit status. `export` writes `out_dir/store.tar`. Choose a directory outside the store.
 
-```toml
-[packs]
-list = ["packs.profile_fixture", "packs.summary_fixture", "packs.sonar_sim"]
-```
+The [CLI acceptance test](../tests/test_cli.py) creates its inputs in a temporary directory and exercises all seven commands. Follow the [demo](../README.md#w0-cli) to run it.
 
-## Testing layout
+## Packs and experiments
 
-Acceptance tests in each PRD have ids like `W0-AT-03`. The pytest function is named `test_w0_at03_<slug>` so a reviewer can grep from PRD to test. `test_packs_conformance.py` is parametrized over `registry()` and asserts, for every operation: `assess` refuses a record missing each declared precondition; `run` on the pack's golden fixture reproduces its stored answer within the op's declared tolerance; a run with an undeclared parameter is refused.
+The [registry](../crossfade.toml) lists two fixture packs. Each has an initializer and an `ops.py` implementation.
+
+- [profile_fixture](../packs/profile_fixture/) computes weighted RMS width on supplied point weights.
+- [summary_fixture](../packs/summary_fixture/) imports uniquely named upstream quantities with explicit units. See [W0](prds/PRD-W0-workbench.md) for handling of missing units, duplicate names and confidence.
+
+The [comparison scripts](../experiments/first_comparison/) handle conversions, role assignments, sealing, reproduction and reporting for the two fixtures. The proposed general bench, core report commands, simulators and learned models remain design work in [W1](prds/PRD-W1-first-task.md) and [W2](prds/PRD-W2-transfer-charter.md). A named upstream export is still needed for [W3](prds/PRD-W3-output-only-adapter.md).
 
 ## Development workflow
 
-`ruff check && ruff format --check && pytest -q` is the whole gate. It runs offline. There is no CI configuration in W0; a GitHub Actions file running that one line is added when a second contributor exists.
+[pyproject.toml](../pyproject.toml) declares runtime and development dependencies. Use [uv.lock](../uv.lock) for the shared rehearsal. Run the [repository gate](../AGENTS.md) locally. [CI](../.github/workflows/ci.yml) checks dependencies, lint, formatting, tests and both handoffs on pull requests and pushes to `main`.
+
+W0 acceptance IDs map to tests such as `test_w0_at20_demo_sequence`. See [pack checks](../tests/test_packs.py), [replay checks](../tests/test_runs.py), [comparison checks](../tests/test_first_comparison.py) and [information-loss checks](../tests/test_adversarial_comparison.py).

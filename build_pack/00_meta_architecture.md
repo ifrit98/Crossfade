@@ -2,11 +2,11 @@
 
 ## The decision
 
-Crossfade v0.3 is one Python package, `crossfade`, with five modules, a directory of domain packs that are ordinary Python packages, a store that is a directory of content-hashed files plus a SQLite index, and a small CLI. **[P]** for the module boundaries; **[G]** for the constraints that follow.
+Crossfade v0.3 proposes one Python package, `crossfade`, ordinary Python packages for domain packs, content-hashed files plus a SQLite index, and a small CLI. Module boundaries are **[P]**. The design constraints below are **[G]** for their respective slices. See the [implemented layout](02_repo_layout.md) for W0. The bench and general `Report` are proposed for W1.
 
 | Constraint | Meaning | Why |
 |---|---|---|
-| No services | Everything runs in one process or one subprocess per numerical worker | Single-user local use is the whole of W0 to W3; ADR-015 defers shared deployment until concurrency exists |
+| No services | Everything runs in one process or one subprocess per numerical worker | Single-user local use is the whole of W0 to W3; ADR-26 defers shared deployment until concurrency exists |
 | No plugin discovery | Packs are listed by import path in `crossfade.toml` | Discovery mechanisms are the first thing that silently loads untrusted code; an explicit list is also the trust boundary |
 | No workflow engine | A run is one operation on one record; the "operation graph" is the list of runs a task produced | A DAG scheduler for a fixture that computes an RMS width is the canonical example of premature framework |
 | No base-class hierarchies | `Operation` is a `Protocol`; packs implement it with plain classes; there is no `BaseOperation` | Inheritance trees are where behavior hides; a protocol is a checkable shape |
@@ -40,7 +40,7 @@ Budgets are the enforcement mechanism for the constraints above. They are counte
 
 | Scope | Budget | Review trigger |
 |---|---|---|
-| `crossfade/` core (five modules, db, cli) at end of W0 | 1500 lines | 2500 lines: stop and find the framework |
+| `crossfade/` core including db and CLI at end of W0 | 1500 lines | 2500 lines: stop and find the framework |
 | `packs/profile_fixture` + `packs/summary_fixture` | 300 lines | 600 |
 | `packs/sonar_sim` including the in-house simulator | 1200 lines | 2000 |
 | `packs/hf_sim` | 1000 lines | 1800 |

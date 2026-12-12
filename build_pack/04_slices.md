@@ -1,25 +1,24 @@
 # 04. Slices
 
-Four slices ship now, three wait for a reason to exist. Each is a complete user-visible operation with a demo and a test suite. Estimates are planning numbers for the funding conversation, labeled as such, and assume the sonar lead's W1 input arrives in the first two weeks. **[P]**
+W0 and both [synthetic rehearsals](../experiments/first_comparison/README.md) have shipped. The [implementation order](../plans/implementation-order.md) tracks current work. Estimates and staffing below are September planning assumptions **[P]**. Timing remains open.
 
 ## Dependency map
 
-```
-W0 Workbench ──┬──▶ W1 First task ──▶ W2 Transfer charter ──▶ (later) routing ablation
-               │                                          └──▶ (later) explanations
-               └──▶ W3 Output-only adapter ──────────────────▶ (later) fusion
+```text
+W0 ──┬──▶ Engineer-selected comparison ──▶ decision on W1 ──▶ possible W2 trial
+     └──▶ W3 only with an authorized export (ADR-25)
 ```
 
-W0 and W3 share `Record` and `Run` and nothing else. W1 shapes the contracts alongside W0; they are specified together and W1 starts the day its quantity is confirmed. W2 depends on W1's split policy for its pretraining start and on W1's estimators for its baselines.
+The [comparison](../docs/superpowers/plans/2026-12-09-two-domain-comparison.md) tests a proposed interpretation on two supplied profiles. Its decision informs the W1 quantity and W2 design. W1 would estimate quantities from simulated time series. W2 would test a learned intervention against baselines on held-out data. The [evaluation protocol](03_evaluation_protocol.md) distinguishes the evidence each can provide.
 
 ## The slices
 
-| Slice | Deliverable | Gate | Estimate | Blocked by |
+| Slice | Deliverable | Gate | Original estimate | Status or dependencies |
 |---|---|---|---|---|
-| W0 Workbench | Ingest a supplied profile; compute T0; preserve units and lineage; replay; refuse reconstruction on a summary record. One demo, one test suite | Delivery: all W0 acceptance tests pass offline | 2 to 3 weeks, one engineer | Nothing |
-| W1 First task | Simulated beam time series from an in-house image-source waveguide; RMS delay spread and arrival count via cepstral and autocorrelation estimators; bootstrap uncertainty; bench with grouped splits and leakage checks; a report characterizing the classical estimators | Delivery and scientific: classical error characterized, not assumed zero | 4 to 6 weeks, two people | Sonar lead confirms the quantity and the simulator simplification |
-| W2 Transfer charter | HF pack with an independent multimode simulator; SSL pretraining arm; dense shared/private arm; one preregistered transfer trial per descriptor with typed uncertainty | Scientific: a scoped claim, any direction | 8 to 12 weeks, two to three people | W1 split policy frozen; pairing basis chosen; independence statement written |
-| W3 Output-only adapter | Read-only import of one existing system's summary export; comparison; duplicate-evidence warnings; no upstream write | Delivery | 2 to 3 weeks, parallel to W1 | Which system and which export format |
+| W0 Workbench | Ingest a supplied profile, compute T0, preserve units and lineage, replay and refuse reconstruction on a summary record | W0 acceptance tests pass offline | 2 to 3 weeks, one engineer | [Merged](prds/PRD-W0-workbench.md) |
+| [W1 First task](prds/PRD-W1-first-task.md) | Estimate RMS delay spread and arrival count from simulated beam time series. Evaluate cepstral and autocorrelation estimators with bootstrap uncertainty, grouped splits and leakage checks | Characterize classical error | 4 to 6 weeks, two people | Revisit after the comparison. Confirm the [W1 inputs](05_decision_register.md#inputs-that-unblock-w1) |
+| [W2 Transfer charter](prds/PRD-W2-transfer-charter.md) | Test self-supervised pretraining and dense shared/private models against baselines using an independent multimode HF simulator. Preregister each descriptor trial and report typed uncertainty | A scoped claim in any direction | 8 to 12 weeks, two to three people | W1 complete, test membership frozen before pretraining, pairing basis agreed and independence documented |
+| W3 Output-only adapter | Import one system's summaries for read-only comparison and flag duplicate evidence | Delivery | 2 to 3 weeks, parallel to W1 | Named system, export format and permission |
 | Later: routing | Dense versus routed ablation with deploy-time features | Only after W2 shows a dense arm worth beating | Deferred | W2 result |
 | Later: explanations | LLM over records; pack-metadata drafts for human approval | After W1 records are stable | Deferred | Stable `Run` and `Report` |
 | Later: fusion | Numerical combination under a declared dependence model | After a use case exists | Deferred | A use case |

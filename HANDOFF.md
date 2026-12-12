@@ -1,10 +1,12 @@
 # Crossfade: cold-pickup handoff
 
-## Current handoff · December 11, 2026
+## Current handoff · December 12, 2026
 
-W0 merged in [PR #3](https://github.com/ifrit98/Crossfade/pull/3). The [synthetic rehearsal](experiments/first_comparison/README.md) exercises the comparison using an archived task, a separate evaluation file and a clean-directory replay. Use the gate in [AGENTS.md](AGENTS.md).
+Start with the [roadmap](plans/implementation-order.md) for merged work through [PR #12](https://github.com/ifrit98/Crossfade/pull/12) and the next decisions. Follow the [locked setup](README.md#running-the-w0-workbench) and [repository gate](AGENTS.md). Run both [synthetic rehearsals](experiments/first_comparison/README.md) to see how exact replay can accompany either agreement or an inconclusive result.
 
-The next decision belongs to the Signals Engineer. Use the [brief](docs/two-domain-comparison-brief.md) and [worksheet](experiments/first_comparison/charter.md) to choose a useful interpretation and an example that could disprove it. The [build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) lists the remaining human and data dependencies. The September snapshot below preserves the earlier branch state, test counts and proposed sequence.
+Before the meeting, check the literature and source feasibility and arrange a [second engineer's replay](experiments/first_comparison/README.md#signals-engineer-handoff). Bring the [brief](docs/two-domain-comparison-brief.md), the offline walkthrough and the [worksheet](experiments/first_comparison/charter.md). The [build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) keeps real observations and scientific acceptance open pending the engineer's decisions.
+
+The snapshot below preserves earlier branches, test counts and proposals. Its [conventions](#8-conventions-to-keep) describe how to maintain the shared document exports.
 
 ## September snapshot
 
