@@ -8,8 +8,12 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import yaml
+
 from crossfade.runs import _code_rev
+from crossfade.tasks import load as load_task
 from experiments.first_comparison import reproduce, run
+from experiments.first_comparison.ingest import Cases
 
 ROOT = run.HERE.parents[1]
 CASES = {"default": run.HERE / "cases.yaml", "adversarial": run.HERE / "adversarial/cases.yaml"}
@@ -62,7 +66,9 @@ def verify(work: Path, build: dict) -> None:
     bundles = work / "bundles"
     if {p.name for p in bundles.iterdir()} != set(CASES):
         raise ValueError("unexpected bundle set")
-    for name in CASES:
+    charter = run.Charter.model_validate(yaml.safe_load((run.HERE / "charter.yaml").read_bytes()))
+    task = load_task(run.TASK_PATH)
+    for name, cases in CASES.items():
         folder = bundles / name
         if {p.name for p in folder.iterdir()} != {"predictions.json", "predictions.sha256"}:
             raise ValueError(f"{name}: unexpected bundle contents")
@@ -71,6 +77,13 @@ def verify(work: Path, build: dict) -> None:
             pred.run.code_rev != manifest["revision"] for pred in bundle.predictions.values()
         ):
             raise ValueError(f"{name}: prediction digest or source revision differs")
+        if (
+            bundle.cases != Cases.model_validate(yaml.safe_load(cases.read_bytes()))
+            or bundle.charter != charter
+            or bundle.task != task
+            or bundle.software != manifest["software"]
+        ):
+            raise ValueError(f"{name}: sealed fixture, rule, task or software differs from image")
     with TemporaryDirectory() as tmp:
         for name in CASES:
             reproduce.reproduce(bundles / name, Path(tmp) / name, seals[name])

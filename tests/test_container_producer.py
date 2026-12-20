@@ -117,7 +117,9 @@ def sealed_pair(tmp_path_factory):
         yield work, build
 
 
-@pytest.mark.parametrize("damage", ["manifest", "retained", "extra", "seal", "revision", "missing"])
+@pytest.mark.parametrize(
+    "damage", ["manifest", "retained", "extra", "seal", "revision", "missing", "mislabelled"]
+)
 def test_preflight_refuses_damage_before_any_replay(sealed_pair, tmp_path, monkeypatch, damage):
     source, build = sealed_pair
     for sub in ("retained", "bundles"):
@@ -133,6 +135,15 @@ def test_preflight_refuses_damage_before_any_replay(sealed_pair, tmp_path, monke
         (adversarial / "answer.yaml").touch()
     elif damage == "missing":
         adversarial.rename(tmp_path / "wrong")
+    elif damage == "mislabelled":
+        # A self-consistent copy of the default fixture cannot stand in for adversarial.
+        shutil.copytree(source / "bundles/default", adversarial, dirs_exist_ok=True)
+        path = retained / "runtime.json"
+        data = json.loads(path.read_bytes())
+        seals = data["predictions_sha256"]
+        seals["adversarial"] = seals["default"]
+        path.write_text(json.dumps(data))
+        (retained / "retained-sha256.txt").write_text(seal.retained_text(seals))
     elif damage == "seal":
         payload = adversarial / "predictions.json"
         payload.write_bytes(payload.read_bytes() + b" ")

@@ -17,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Compare two clean Linux image builds and verify both offline handoffs
-        run: sh tests/test_container_build.sh
+        run: python3 tests/check_container_build.py
 
   verify:
     runs-on: ubuntu-24.04

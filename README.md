@@ -81,6 +81,8 @@ cat "$work/review/comparison.md"
 
 The [handoff guide](experiments/first_comparison/README.md) explains how a second engineer can replay a sealed bundle and investigate software differences. The example uses the same samples twice to show how changing the declared resolution can change the reading.
 
+**Preparing a Linux image?** The [container producer](experiments/first_comparison/container/README.md) builds a pinned Linux x64 runtime and verifies two new synthetic bundles offline. The existing reviewer packet still uses its original platform and commit. Desktop launchers and cross-host qualification remain open.
+
 ### What does a width leave out?
 
 The [adversarial rehearsal](experiments/first_comparison/README.md#same-width-different-profiles) shows how two different profiles can share a mean and RMS width. A second view of one profile tests when the rule should withhold a reading.

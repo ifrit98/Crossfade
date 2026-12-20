@@ -34,7 +34,9 @@ The [pre-replay checks](../experiments/first_comparison/rehearsal-checks.md) are
 | Source matching | The HF archives overlap in dates. The example and RMS product times differ. No unique join or independent reference was established. | Obtain the exact sounding and processing lineage from the custodian before matching a reference. |
 | Reference custody | Both fixtures reject swapped target references, declared exposure and broken seals. The [failure rehearsal](../experiments/first_comparison/rehearsal-checks.md#failure-rehearsal) records what to preserve and when to start over. | Confirm actual readers, exposure and release timing with the custodian. |
 
-**Conditional work.** If the reviewer's platform differs, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host). A second platform build has little value until someone needs it. Wait for the reply before redesigning the interface or attributing any time savings. Wait for E0 before selecting records, defining physical thresholds, admitting real data or changing the measurement method.
+**Portable replay.** The [portability review](../reviews/replay-portability.md) proposes one fixed Linux x64 runtime. The [producer](../experiments/first_comparison/container/README.md) is the first step. Next come the reviewer launchers, replay of the same artifacts across host systems and a separately issued handoff. Until then, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host) if the current packet does not match the reviewer’s machine.
+
+Wait for the reply before attributing any time savings. Wait for E0 before selecting records, defining physical thresholds, admitting real data or changing the measurement method.
 
 ## At the meeting
 

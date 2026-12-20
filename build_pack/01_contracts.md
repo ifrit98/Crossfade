@@ -169,7 +169,7 @@ class Run(BaseModel):
     inputs: list[str]                    # record ids
     params: dict
     assumptions_used: list[str]
-    code_rev: str                        # git rev or "dirty:<rev>"
+    code_rev: str                        # Git checkout revision, archive commit or "unknown"
     env_lock_hash: str                   # sha256 of the resolved dependency list
     seed: int | None
     path: Literal["reference", "learned", "output_only", "diagnostic"]
@@ -192,6 +192,8 @@ class Result(BaseModel):
     alternatives: list[dict] = []
     diagnostics: dict = {}
 ```
+
+**Revision provenance (CF-10).** A checkout records its short Git revision, prefixed with `dirty:` for changes. Outside a checkout, a Git commit archive can supply the full commit via the [exported revision](../.gitattributes) in `runs.py`. If neither source identifies the revision, the value is `unknown`. The [Linux producer](../experiments/first_comparison/container/README.md) requires the archived revision to match the image build. Archive provenance identifies the source commit. The recorded source digests and image identity cover the actual runtime. The separate manifest records the hash of `uv.lock` in addition to the existing run's environment hash.
 
 **Publication order.** `execute()` writes output records first, then the run JSON, then the SQLite row, each via temp file and atomic rename. A crash between steps leaves output blobs without a run that references them, which `verify` reports as orphans; it never leaves a run that references missing outputs.
 
