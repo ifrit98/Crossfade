@@ -29,5 +29,17 @@ for name in ("first", "second"):
         assert json.loads(data)["software"] == manifest["software"]
     builds.append(manifest)
     print(name, manifest["image_digest"], manifest["image_id"])
+if builds[0] != builds[1]:
+    # Identify nondeterministic layers and installed files without printing their contents.
+    inventories = []
+    for build in builds:
+        image = build["image_id"]
+        print(subprocess.check_output(["docker", "image", "inspect", "--format", "{{json .RootFS.Layers}}", image], text=True))
+        lines = subprocess.check_output([
+            "docker", "run", "--rm", "--network=none", "--read-only", "--entrypoint",
+            "find", image, "/app", "-type", "f", "-exec", "sha256sum", "{}", "+"
+        ], text=True)
+        inventories.append(set(lines.splitlines()))
+    print("Changed files:", sorted(inventories[0] ^ inventories[1])[:20])
 assert builds[0] == builds[1], "independent image builds differ"
 PY

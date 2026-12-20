@@ -15,8 +15,7 @@ ROOT = run.HERE.parents[1]
 CASES = {"default": run.HERE / "cases.yaml", "adversarial": run.HERE / "adversarial/cases.yaml"}
 
 
-def runtime(work: Path) -> dict:
-    build = json.loads((work / "build.json").read_bytes())
+def runtime(build: dict) -> dict:
     revision = _code_rev()
     software = run.software()
     if not re.fullmatch("[0-9a-f]{40}", revision) or revision != build["revision"]:
@@ -38,8 +37,8 @@ def retained_text(seals: dict[str, str]) -> str:
     return "".join(f"{seals[name]}  {name}/predictions.json\n" for name in CASES)
 
 
-def produce(work: Path) -> None:
-    manifest = runtime(work)
+def produce(work: Path, build: dict) -> None:
+    manifest = runtime(build)
     retained = work / "retained"
     retained.mkdir()
     seals = {}
@@ -52,11 +51,11 @@ def produce(work: Path) -> None:
     (retained / "retained-sha256.txt").write_text(retained_text(seals))
 
 
-def verify(work: Path) -> None:
+def verify(work: Path, build: dict) -> None:
     retained = work / "retained"
     manifest = json.loads((retained / "runtime.json").read_bytes())
     seals = manifest.pop("predictions_sha256")
-    if manifest != runtime(work) or set(seals) != set(CASES):
+    if manifest != runtime(build) or set(seals) != set(CASES):
         raise ValueError("runtime manifest differs from the build or fixture set")
     if (retained / "retained-sha256.txt").read_text() != retained_text(seals):
         raise ValueError("retained digests differ from the manifest")
@@ -81,5 +80,6 @@ def verify(work: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["produce", "verify"])
+    parser.add_argument("build", type=json.loads)
     args = parser.parse_args()
-    (produce if args.stage == "produce" else verify)(Path("/work"))
+    (produce if args.stage == "produce" else verify)(Path("/work"), args.build)

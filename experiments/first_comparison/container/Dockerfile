@@ -4,11 +4,13 @@ FROM ghcr.io/astral-sh/uv:0.13.5@sha256:a12ede1e6dc90d3b3e600d0901731e71f0ab0f4d
 
 FROM python AS dependencies
 WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 UV_LINK_MODE=copy
 COPY --from=uv /uv /bin/uv
 COPY .python-version pyproject.toml uv.lock ./
 # The dev extra supplies pip for W0's pip freeze. Run the project directly from source.
 RUN uv sync --locked --no-install-project --no-build --no-python-downloads --extra dev \
-    && .venv/bin/python -m pip check
+    && .venv/bin/python -m pip check \
+    && test -z "$(find .venv -name '*.pyc' -print -quit)"
 
 FROM python
 WORKDIR /app

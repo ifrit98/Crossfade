@@ -118,10 +118,15 @@ def load_image(archive: Path, manifest: dict) -> None:
         raise ValueError("loaded image does not match build metadata")
 
 
-def run_stage(image_id: str, directory: Path, stage: str) -> None:
-    mount = f"type=bind,src={directory},dst=/work"
+def run_stage(build: dict, directory: Path, stage: str) -> None:
+    mounts = ["--mount", f"type=bind,src={directory},dst=/work"]
     if stage == "verify":
-        mount += ",readonly"
+        # A fresh process sees only the bundles and separately retained evidence.
+        mounts = []
+        for name in ("bundles", "retained"):
+            mounts.extend(
+                ["--mount", f"type=bind,src={directory / name},dst=/work/{name},readonly"]
+            )
     subprocess.run(
         [
             "docker",
@@ -139,11 +144,11 @@ def run_stage(image_id: str, directory: Path, stage: str) -> None:
             "no-new-privileges",
             "--user",
             f"{os.getuid()}:{os.getgid()}",
-            "--mount",
-            mount,
-            image_id,
+            *mounts,
+            build["image_id"],
             "experiments.first_comparison.container.seal",
             stage,
+            json.dumps(build),
         ],
         check=True,
     )
@@ -163,10 +168,8 @@ def produce(destination: Path) -> None:
         load_image(build / "image.tar", manifest)
         release = build / "release"
         release.mkdir()
-        (release / "build.json").write_text(json.dumps(manifest), encoding="utf-8")
-        run_stage(manifest["image_id"], release, "produce")
-        run_stage(manifest["image_id"], release, "verify")
-        (release / "build.json").unlink()
+        run_stage(manifest, release, "produce")
+        run_stage(manifest, release, "verify")
         (build / "image.tar").rename(release / "image.tar")
         target.mkdir()
         release.rename(target)
