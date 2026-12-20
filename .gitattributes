@@ -1,0 +1,2 @@
+# git archive embeds the commit for offline workers without a .git directory.
+crossfade/runs.py export-subst

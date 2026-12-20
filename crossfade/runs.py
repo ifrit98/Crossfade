@@ -14,6 +14,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -122,7 +123,9 @@ class WorkerLimits(_Strict):
 def _code_rev() -> str:
     root = Path(__file__).resolve().parents[1]
     if not (root / ".git").exists():
-        return "unknown"
+        # git archive expands this placeholder only for a commit (see .gitattributes).
+        revision = "$Format:%H$"
+        return revision if re.fullmatch(r"[0-9a-f]{40}", revision) else "unknown"
     try:
         rev = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
