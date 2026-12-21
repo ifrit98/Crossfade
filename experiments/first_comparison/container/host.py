@@ -69,11 +69,22 @@ def verify_archive(archive: Path, manifest: dict) -> None:
             raise ValueError("Docker and OCI image indexes disagree")
 
 
+def local_docker() -> list[str]:
+    """Do not send an archive or host bind paths to a selected remote engine."""
+    endpoint = subprocess.check_output(
+        ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], text=True
+    ).strip()
+    if not endpoint.startswith(("unix:///", "npipe:////./pipe/")):
+        raise ValueError("select a local Docker socket or named pipe")
+    return ["docker", "--host", endpoint]
+
+
 def load_image(archive: Path, manifest: dict) -> None:
     verify_archive(archive, manifest)
-    subprocess.run(["docker", "image", "load", "--input", archive], check=True)
+    docker = local_docker()
+    subprocess.run([*docker, "image", "load", "--input", archive], check=True)
     (image,) = json.loads(
-        subprocess.check_output(["docker", "image", "inspect", manifest["image_id"]])
+        subprocess.check_output([*docker, "image", "inspect", manifest["image_id"]])
     )
     if (
         image["Id"] != manifest["image_id"]
@@ -88,7 +99,7 @@ def run_container(
 ) -> None:
     # Docker Desktop maps bind permissions. Keep the image's non-root user on Windows.
     args = [
-        "docker",
+        *local_docker(),
         "run",
         "--rm",
         "--pull=never",
@@ -121,8 +132,15 @@ def run_container(
     )
 
 
+def unique_fields(pairs: list[tuple]) -> dict:
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("duplicate field in retained runtime manifest")
+    return data
+
+
 def checked_manifest(retained: Path) -> dict:
-    manifest = json.loads((retained / "runtime.json").read_bytes())
+    manifest = json.loads((retained / "runtime.json").read_bytes(), object_pairs_hook=unique_fields)
     if (
         set(manifest) != {*BUILD_FIELDS, "software", "predictions_sha256"}
         or type(manifest["schema_version"]) is not int
@@ -150,7 +168,7 @@ def review(root: Path, stage: str) -> None:
     packet, retained, review = root / "packet", root / "retained", root / "review"
     if any(char in str(root) for char in ',"\n\r'):
         raise ValueError("choose a directory without commas, quotes or line breaks for Docker")
-    if packet.is_symlink() or review.is_symlink():
+    if packet.is_symlink() or (packet / "image.tar").is_symlink() or review.is_symlink():
         raise ValueError("refusing a linked packet or review directory")
     if stage == "replay":
         if review.exists():

@@ -53,6 +53,6 @@ Return only the three files in **review/reply/** through your agreed channel. Th
 
 Stop at the first error. Preserve the folder. Share the step, command, first relevant error, OS, CPU and any failed `review/<example>/replay/verification.json`. Redact private paths, credentials and unrelated data.
 
-- For Docker, architecture, file sharing, Python or script-policy errors, ask the sender or local support about an approved setup.
+- For Docker, architecture, file sharing, Python or script-policy errors, ask the sender or local support about an approved setup. Select a local Docker socket or Windows named pipe. The helper refuses remote contexts, linked inputs and duplicate fields in the runtime manifest.
 - For missing files, changed checksums, runtime differences or mismatched keys, ask the sender to verify the release. Never regenerate checksums or edit evidence to continue.
 - If replay succeeded, resume with evaluation. A failed replay or partial evaluation needs a fresh folder after the cause is addressed. Keep the failed attempt. A blocker report is useful on its own.

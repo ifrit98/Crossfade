@@ -47,7 +47,9 @@ def replay(work: Path, build: dict) -> None:
         # Relative report links must still work outside Docker.
         shutil.copytree(work / "bundles" / name, bundle, copy_function=shutil.copyfile)
         reproduce.reproduce(bundle, store, digest)
-        write_new(folder / "blind.md", report.render(bundle, store, None, base=folder))
+        write_new(
+            folder / "blind.md", report.render(bundle, store, None, base=folder, same_runtime=True)
+        )
         shutil.copyfile(store / "verification.json", reply / f"{name}-verification.json")
     # Only a complete replay may resume. Keep partial stores and failures for diagnosis.
     shutil.copyfile(work / "retained/runtime.json", root / "runtime.json")
@@ -79,7 +81,7 @@ def evaluate(work: Path, build: dict) -> None:
         ).read_bytes():
             raise ValueError(f"{name}: verification copy differs")
         if (folder / "blind.md").read_bytes() != report.render(
-            bundle, store, None, base=folder
+            bundle, store, None, base=folder, same_runtime=True
         ).encode():
             raise ValueError(f"{name}: blind report differs")
 
@@ -90,7 +92,7 @@ def evaluate(work: Path, build: dict) -> None:
     for name, key in KEYS.items():
         folder = root / name
         comparisons[folder] = report.render(
-            folder / "bundle", folder / "replay", EVALUATION / key, base=folder
+            folder / "bundle", folder / "replay", EVALUATION / key, base=folder, same_runtime=True
         )
     for folder, text in comparisons.items():
         write_new(folder / "comparison.md", text)

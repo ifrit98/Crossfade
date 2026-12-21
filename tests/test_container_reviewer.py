@@ -51,6 +51,7 @@ def test_only_evaluation_mounts_keys_and_only_review_is_writable(packet, monkeyp
     load = Mock()
     command = Mock()
     monkeypatch.setattr(host, "load_image", load)
+    monkeypatch.setattr(host, "local_docker", Mock(return_value=["docker"]))
     monkeypatch.setattr(host.subprocess, "run", command)
     build = host.checked_manifest(packet / "retained")
     host.review(packet, stage)
@@ -90,8 +91,12 @@ def test_only_evaluation_mounts_keys_and_only_review_is_writable(packet, monkeyp
         "missing",
         "repeated",
         "wrong",
+        "duplicate",
         "extra",
         "linked",
+        "linked_archive",
+        "nested_link",
+        "comma",
         "existing",
         "premature",
         "key",
@@ -108,10 +113,18 @@ def test_refuse_before_docker(packet, monkeypatch, damage):
         seals.write_bytes(seals.read_bytes() * 2)
     elif damage == "wrong":
         seals.write_text(seals.read_text().replace("default", "other"))
+    elif damage == "duplicate":
+        manifest.write_text('{"revision":"other",' + manifest.read_text()[1:])
     elif damage == "extra":
         (retained / "answer.yaml").touch()
     elif damage == "linked":
         (packet / "review").symlink_to(retained, target_is_directory=True)
+    elif damage == "linked_archive":
+        (packet / "packet/image.tar").symlink_to(manifest)
+    elif damage == "nested_link":
+        (packet / "packet/bundles/linked").symlink_to(manifest)
+    elif damage == "comma":
+        packet = packet.rename(packet.with_name("review,folder"))
     elif damage == "existing":
         (packet / "review").mkdir()
     elif damage == "premature":
@@ -127,6 +140,23 @@ def test_refuse_before_docker(packet, monkeypatch, damage):
     monkeypatch.setattr(host, "load_image", Mock(side_effect=AssertionError))
     with pytest.raises((ValueError, FileExistsError)):
         host.review(packet, stage)
+
+
+@pytest.mark.parametrize(
+    "endpoint", ["unix:///var/run/docker.sock", "npipe:////./pipe/docker_engine"]
+)
+def test_pin_local_docker_endpoint(monkeypatch, endpoint):
+    monkeypatch.setattr(host.subprocess, "check_output", Mock(return_value=endpoint + "\n"))
+    assert host.local_docker() == ["docker", "--host", endpoint]
+
+
+@pytest.mark.parametrize("endpoint", ["ssh://remote", "tcp://remote:2376", "npipe:////host/pipe/x"])
+def test_no_image_transfer_to_remote_engine(monkeypatch, endpoint, tmp_path):
+    monkeypatch.setattr(host, "verify_archive", Mock())
+    monkeypatch.setattr(host.subprocess, "check_output", Mock(return_value=endpoint))
+    monkeypatch.setattr(host.subprocess, "run", Mock(side_effect=AssertionError))
+    with pytest.raises(ValueError, match="local Docker"):
+        host.load_image(tmp_path / "image.tar", {})
 
 
 @pytest.mark.parametrize("shell", ["sh", "pwsh"])
@@ -219,6 +249,8 @@ def test_resume_with_saved_evidence_and_preserve_first_reading(staged):
         "key",
         "partial",
         "attempt",
+        "code_rev",
+        "env_lock_hash",
     ],
 )
 def test_bad_second_example_never_releases_first_comparison(staged, damaged):
@@ -229,6 +261,13 @@ def test_bad_second_example_never_releases_first_comparison(staged, damaged):
         shutil.copyfile(keys / "synthetic.yaml", keys / "adversarial.yaml")
     elif damaged == "partial":
         (root / "adversarial/comparison.md").write_text("existing")
+    elif damaged in ("code_rev", "env_lock_hash"):
+        replay = root / "adversarial/replay"
+        check = json.loads((replay / "verification.json").read_bytes())
+        path = replay / "store/runs" / (check["attempts"]["B"]["replayed"] + ".json")
+        attempt = json.loads(path.read_bytes())
+        attempt[damaged] = "changed"
+        path.write_text(json.dumps(attempt))
     elif damaged == "attempt":
         check = root / "adversarial/replay/verification.json"
         data = json.loads(check.read_bytes())

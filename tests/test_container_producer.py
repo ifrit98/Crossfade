@@ -190,6 +190,7 @@ def test_wrong_export_is_refused_before_loading_even_if_image_is_cached(
 @pytest.mark.parametrize("field", ["Id", "Architecture", "Os", "revision"])
 def test_rejects_wrong_loaded_image(monkeypatch, tmp_path, field):
     monkeypatch.setattr(host, "verify_archive", Mock())
+    monkeypatch.setattr(host, "local_docker", Mock(return_value=["docker"]))
     image_id = "sha256:" + "a" * 64
     build = {"image_id": image_id, "image_digest": "sha256:" + "b" * 64, "revision": "c" * 40}
     label = "org.opencontainers.image.revision"
