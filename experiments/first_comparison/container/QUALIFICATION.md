@@ -2,7 +2,7 @@
 
 **For test operators only.** This procedure runs both stages and opens the synthetic answer keys automatically. Keep it away from the Signals Engineer’s independent review. The [reviewer guide](REVIEW.md) preserves the human pause.
 
-For the current milestone use [one Linux transfer on Linux and Apple silicon](LINUX-MACOS.md). It checks for a cold engine and uses `compare --linux-macos` to require the two target architectures. The general procedure below also accepts same-host rehearsals.
+For the completed Linux and Mac test see [one Linux transfer on Linux and Apple silicon](LINUX-MACOS.md). It checks for a cold engine and uses `compare --linux-macos` to require the two target architectures. The general procedure below also accepts same-host rehearsals.
 
 ## 1. Prepare once on the producer
 
@@ -57,10 +57,10 @@ The check matches each receipt to the transfer, revision, archive, image manifes
 
 ## Evidence needed for a support claim
 
-| Environment | What remains to demonstrate |
+| Environment | Required demonstration |
 | --- | --- |
-| Linux x64 | A separate machine consumes a transferred release without producer state. |
-| Windows x64 | PowerShell completes both stages on a local Linux engine, including drive paths, writable mounts and working links. |
-| Apple silicon macOS | The same Linux amd64 image completes both stages under emulation with correct file sharing and permissions. |
+| Linux x64 | [Verified at 520dcbf](LINUX-MACOS.md#verified-run-at-520dcbf) on a separate VM without producer state. |
+| Windows x64 | Open. Exercise both stages with PowerShell on a local Linux engine, including drive paths, writable mounts and working links. |
+| Apple silicon macOS | [Verified at 520dcbf](LINUX-MACOS.md#verified-run-at-520dcbf) with the same Linux amd64 image and the POSIX launcher. |
 
 [CI](../../../.github/workflows/ci.yml) uses two fresh Docker engines on one ephemeral Linux runner. Each starts without images and consumes the same files after the temporary producer workspaces have closed. Two shells on one Linux runner count as one host. See the [separate Linux and Mac result](LINUX-MACOS.md#verified-run-at-520dcbf) for the qualified environments. Windows CI covers launcher startup and early refusal. Full Windows replay and the colleague's reply remain open.

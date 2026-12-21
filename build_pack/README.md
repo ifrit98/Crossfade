@@ -1,8 +1,8 @@
 # Crossfade Build Pack v0.3
 
-**September 18, 2026 design · Status updated December 12, 2026**
+**September 18, 2026 design** · [Implemented architecture](../ARCHITECTURE.md) · [Quickstart](../QUICKSTART.md) · [Runbooks](../RUNBOOKS.md)
 
-[W0](prds/PRD-W0-workbench.md) and the [two synthetic rehearsals](../experiments/first_comparison/README.md) are on `main`. Start with the [roadmap](../plans/implementation-order.md) for current work and the [comparison plan](../docs/superpowers/plans/2026-12-09-two-domain-comparison.md) for decisions that need the Signals Engineer.
+[W0](prds/PRD-W0-workbench.md), the [two synthetic comparisons](../experiments/first_comparison/README.md) and [portable replay tools](../experiments/first_comparison/container/README.md) are on `main`. Start with the [roadmap](../plans/implementation-order.md) for current work and the [comparison plan](../docs/superpowers/plans/2026-12-09-two-domain-comparison.md) for decisions that need the Signals Engineer.
 
 ## What this pack is
 

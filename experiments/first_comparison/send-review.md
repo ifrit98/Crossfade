@@ -4,13 +4,31 @@ Use this for the two public synthetic examples. Keep the discussion materials, e
 
 ## Before sending
 
-1. Confirm the reviewer's `uname -sm` matches `platform.txt`. The December 12 packet was produced on `Darwin arm64` at [06223cc](https://github.com/ifrit98/Crossfade/tree/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3). If the host differs, regenerate both bundles on a matching platform. The runner checks the actual Python implementation, architecture, OS, dependency versions and source hashes.
-2. Keep the exact issued ZIP, source revision and original prediction digests together in your own records. Supply `crossfade-review.zip` through the agreed channel. Supply `retained-sha256.txt` separately through a trusted channel. The adjacent checksums inside a bundle only detect accidental changes. The independent digests cover the prediction files. Use a trusted delivery route for the guide and helper as well.
-3. Ask the reviewer to try it without a walkthrough first. Save any questions, manual fixes and time they actually observe. A local rehearsal, including one run by the producer on a clean checkout, leaves the independent check open.
+Check which release, if any, the reviewer already has. Confirm OS, CPU and permitted tools. Choose **one** route. Keep your original release, full commit, digests and handoff history together privately. Never mix files across releases.
+
+| Stage | Native ZIP | Portable container |
+| --- | --- | --- |
+| Choose when | macOS or Linux matches `platform.txt`. Git, uv, shasum and setup network access are available. | The intended host can run the verified Linux amd64 image locally with Docker, Python 3.11+ and an approved shell. Check [tested environments](container/LINUX-MACOS.md#verified-run-at-520dcbf) first. |
+| Send now | `crossfade-review.zip` through a trusted channel, including the [guide](reviewer/README.md) and helper | `packet/` containing only `image.tar` and the two `bundles/` subdirectories |
+| Supply independently | `retained-sha256.txt` from the same issuance | Trusted `launchers/` including [REVIEW.md](container/REVIEW.md) and `retained/` including the runtime manifest and checksums |
+| After first notes | Ask the reviewer to run `evaluate`. The public keys are already in the pinned checkout. | Supply the matching `evaluation/` directory separately, then ask the reviewer to run `evaluate`. |
+| Keep private | Producer stores, original release and correspondence | Producer stores, original release, operator `control/` files, receipts and automated notes |
+
+The December 12 ZIP is tied to `Darwin arm64` at [06223cc](https://github.com/ifrit98/Crossfade/tree/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3). Check `uname -sm` against `platform.txt`. For another native target [reissue on a matching host](#reissue-on-a-different-host). The runtime checks Python, architecture, OS, dependency versions and source hashes.
+
+For a container delivery, follow the [producer guide](container/README.md) to stage and check a separate copy. Keep the operator test workspace out of the handoff. The archive and adjacent checksums alone cannot authenticate the release. Full Windows replay is still pending.
+
+Hold back the brief, decision sheet, reports, walkthrough, project links with answers and your conclusions until after the exercise. Ask for an unaided first try. Record prior exposure, any manual fixes, questions and time actually observed. A local rehearsal leaves the independent check open.
 
 ## Suggested note
 
-> Could you try reproducing two small synthetic comparisons? You can start with just Git, uv, a matching machine and network access for setup. I’ll give you the checksums separately. Extract the ZIP, open README.md in the extracted folder and follow it through the pause before evaluation. Please save the meeting materials for later. I’m interested in what you could reuse, what you would hesitate to infer and where the instructions slowed you down. Return the three files inside review/reply. If anything blocks you, the step and first relevant error are enough to start.
+**Native ZIP**
+
+> Could you try reproducing two small synthetic comparisons? You’ll need Git, uv, shasum, a matching machine and network access for setup. I’ll give you the checksums separately. Extract the ZIP, open README.md in the extracted folder and follow it through the pause before evaluation. Please save the meeting materials for later. I’m interested in what you could reuse, what you would hesitate to infer and where the instructions slowed you down. Return the three files inside review/reply. If anything blocks you, the step and first relevant error are enough to start.
+
+**Container**
+
+> Could you try two small synthetic comparisons? I’ll send the packet and supply the launchers and retained checks separately. Open launchers/REVIEW.md and follow it through replay. Save your first impressions before asking me for the evaluation folder. I’m interested in what carries over to B, what you would withhold and where you needed help. After evaluation, return only the three files in review/reply. If you get stuck, stop and send the step and first relevant error with private details removed.
 
 ## Reissue on a different host
 
@@ -50,16 +68,16 @@ Run from the producer checkout root on a supported macOS or Linux host with Git,
 )
 ```
 
-The downloadable December 12 packet also includes an offline HTML rendering of the same guide. The Markdown guide is sufficient for a reissue. Keep the fresh digests paired with the new bundles. A fresh run has new run IDs even when arithmetic is unchanged.
+The original December 12 packet also includes an offline HTML rendering of the same guide. The Markdown guide is sufficient for a reissue. Keep the fresh digests paired with the new bundles. A fresh run has new run IDs even when arithmetic is unchanged.
 
 ## When the reply arrives
 
-For a completed review, expect `review-record.md`, `default-verification.json` and `adversarial-verification.json` from `review/reply/`. Use your saved copy of the same packet and the separately retained checksums. A new local run will have different run IDs.
+For a completed review, expect `review-record.md`, `default-verification.json` and `adversarial-verification.json` from `review/reply/`. Use your saved copy of the same packet and the separately retained checksums. For a container reply, also compare the runtime details in the notes with the saved `retained/runtime.json`. A new local run will have different run IDs.
 
 | Check | What to do |
 | --- | --- |
 | Identity | Match each returned `prediction_sha256` to the retained digest for that example. For each role (`A`, `B`, `counterexample`), compare `attempts.<role>.original` in the reply with `predictions.<role>.run.run_id` in that example's `predictions.json`. |
-| Completeness | Look for `verified` set to true in both files and a new replay ID for every role. A missing file, mismatch or error needs investigation. Preserve the attempt and ask for a fresh replay after resolving the cause. |
+| Completeness | Look for `verified` set to true in both files and six distinct `attempts.<role>.replayed` IDs across the pair. Check that none matches any original ID. A missing file, mismatch or error needs investigation. Preserve the attempt and ask for a fresh replay after resolving the cause. |
 | Interpretation | Compare the unchanged first notes with the later explanation. Record any prior exposure. Separate reproducibility issues, confusing instructions and disagreements about the scientific interpretation. |
 | Reuse | Capture what carried over to B, the rework and clarification, and any observed time. One person's account cannot establish a general productivity gain. |
 

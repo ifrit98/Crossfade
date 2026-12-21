@@ -1,14 +1,20 @@
 # Reproduce the synthetic comparison
 
-**Received a paired reviewer packet?** Follow the [reviewer guide](reviewer/README.md) inside your extracted folder. Stop here until you have written your first impressions. The rest of this page includes the fixture answers.
+**Received a delivery?** Stop here. Use `README.md` inside the extracted ZIP or `launchers/REVIEW.md` supplied separately for the container. The rest of this page includes the fixture answers.
 
-**Preparing a handoff?** Use the [sender checklist](send-review.md) to keep the two sealed bundles and the independent checksums separate.
+| Goal | Procedure |
+| --- | --- |
+| Try the examples locally | [Default report](../../README.md#running-the-w0-workbench) · [Different shapes with the same width](#same-width-different-profiles) |
+| Follow one native bundle step by step | [Prepare the checkout](#prepare-the-checkout) and continue below |
+| Send both examples for human review | [Choose a packet and release the files in stages](send-review.md) |
+| Run an automated test on multiple hosts | [Qualify an unchanged container transfer](container/LINUX-MACOS.md) |
+| Trace the calculation and its limits | [Architecture](../../ARCHITECTURE.md) · [Independent checks](rehearsal-checks.md) |
 
 This rehearsal exercises the handoff the Signals Engineer will review. A and B are constructed delay profiles. The counterexample reuses A's samples with a different declared resolution. Two observations produce three runs.
 
 ## Prepare the checkout
 
-Both participants start at the root of a clean checkout of the same commit. Follow the [locked setup](../../README.md#running-the-w0-workbench) on matching operating systems and CPU architectures. CI checks a Linux rehearsal. Generate a fresh bundle for a rehearsal on a different platform.
+For a native replay, both participants start at the root of a clean checkout of the same commit. Follow the [locked setup](../../README.md#running-the-w0-workbench) on matching operating systems and CPU architectures. CI checks a Linux rehearsal. Generate a fresh bundle for a rehearsal on a different platform.
 
 ```sh
 uv sync --locked --managed-python --extra dev
@@ -47,12 +53,13 @@ For a separate reviewer, follow the steps below with `--cases "$project/experime
 
 ## Make and seal the predictions
 
-The producer uses a fresh directory.
+The producer uses a fresh directory. For a local simulation, keep this shell open through the remaining steps.
 
 ```sh
 work="$(mktemp -d)"
 cd "$work"
 seal="$("$python_bin" -m experiments.first_comparison.run --store execution --out bundle)"
+bundle_path="$work/bundle"
 echo "$seal"
 ```
 
@@ -60,7 +67,7 @@ Retain the printed SHA-256 with the experiment notes before releasing any refere
 
 ## Replay in a clean directory
 
-Give the reviewer the bundle, the commit ID and the independently retained checksum. The reviewer needs no original store or task and case YAML files. After preparing their checkout, the reviewer sets `bundle_path` to the delivered directory and `seal` to the retained checksum. For a local simulation use `bundle_path="$work/bundle"` and the producer's existing `seal` variable.
+Give the reviewer the bundle, the commit ID and the independently retained checksum. The reviewer needs no original store or task and case YAML files. After preparing their checkout, the reviewer sets `bundle_path` to the delivered directory and `seal` to the retained checksum. For a local simulation both variables are already set.
 
 ```sh
 review="$(mktemp -d)"

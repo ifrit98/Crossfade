@@ -1,27 +1,66 @@
 # Crossfade
 
-**Received a reviewer ZIP?** Open `README.md` in the extracted folder and follow its [packet guide](experiments/first_comparison/reviewer/README.md). Use the commit in `revision.txt`. Stop here until you have recorded your first impressions. The results below contain answers.
+**Reviewing a delivery?** Use only the guide you received. Open `README.md` in the extracted ZIP or `launchers/REVIEW.md` beside the container packet. Stop here until you have saved your first impressions. Project documents include the answers.
 
-Crossfade asks when an interpretation from one wave-propagation measurement carries over to another. The current workbench preserves supplied profiles, computes a shared descriptor, and lets a colleague replay the result and inspect the evidence. Learned transfer is a research question for a later trial.
+Crossfade asks which judgments an analyst can carry from one wave-propagation measurement to another. The first experiment starts with two supplied delay profiles. It measures their spread, keeps the original samples available and tests when a change in resolution should make the analyst withhold a reading.
+
+| I want to… | Start here |
+| --- | --- |
+| Run a local example | [Locked setup and first report](#running-the-w0-workbench) |
+| Follow one record through the CLI | [Workbench quickstart](QUICKSTART.md) |
+| Understand what runs today | [Architecture and evidence flow](ARCHITECTURE.md) · [Modules and commands](build_pack/02_repo_layout.md) |
+| Prepare a colleague’s review | [Sender checklist and suggested messages](experiments/first_comparison/send-review.md) |
+| Test a release, troubleshoot or change the code | [Runbooks](RUNBOOKS.md) |
+| Resume the project or plan the next decision | [Current handoff](HANDOFF.md) · [Roadmap](plans/implementation-order.md) |
 
 ## Status
 
-The local W0 workbench and two synthetic rehearsals are on `main`. Both start from supplied profiles. Estimating a channel from raw recordings and attributing arrivals to sources remain open. **[Resuming the project? Start with the current handoff.](HANDOFF.md)**
+The local workbench (W0), two synthetic comparisons and staged reviewer tools are implemented. The [same Linux-built packet](experiments/first_comparison/container/LINUX-MACOS.md#verified-run-at-520dcbf) passed automated replay and evaluation on Linux x64 and Apple silicon macOS using the POSIX launcher. Windows CI checks launcher startup and an early error. Full Windows replay and the independent human review remain open.
 
-| [Run a rehearsal](#running-the-w0-workbench) | What to inspect | Outcome after releasing the arithmetic key |
-| --- | --- | --- |
-| Default | A supplies bin energies. B supplies densities and bin widths. A second view of A changes only the declared resolution. | Supported for these constructed cases |
-| [Adversarial](#what-does-a-width-leave-out) | Both means are 2 ms and both RMS widths are 1 ms. A has 0% of its weight at the mean and B has 75%. On the second view of A, the width interval straddles the declared resolution. | Inconclusive even with exact replay |
+Exact replay checks the calculation. Only the Signals Engineer can tell us which interpretation is useful, what work carries over to B and what example would disprove the analogy. Real observations, instrument limits and scientific acceptance criteria remain open. Estimation from raw recordings, source attribution and learned transfer are future research. [Company AI tooling](build_pack/prds/PRD-internal-ai-tools.md) is a separate proposal.
 
-Without the key, both reports are inconclusive. Each rehearsal uses two constructed observations and one dependent control. The next scientific decision is for the Signals Engineer to choose a useful interpretation, authorized records and a case that could disprove it.
+## Running the W0 workbench
 
-**[Roadmap and meeting preparation](plans/implementation-order.md)** · [Charter worksheet](experiments/first_comparison/charter.md) · [Separate internal AI tooling proposal](build_pack/prds/PRD-internal-ai-tools.md)
+Start at the root of a fresh Git checkout on macOS or Linux with [uv](https://docs.astral.sh/uv/getting-started/installation/) (CI uses 0.13.5). The first sync may download managed CPython 3.14.3 and packages. [`.python-version`](.python-version) and [`uv.lock`](uv.lock) pin the rehearsal environment. The package declares Python 3.11 or later.
+
+```sh
+uv sync --locked --managed-python --extra dev
+.venv/bin/python -m pip check
+```
+
+For a **developer rehearsal**, run the following in the same checkout. This automatically opens the arithmetic key. Use the [sender procedure](experiments/first_comparison/send-review.md) for a staged human review.
+
+```sh
+work="$(mktemp -d)/comparison"
+sh experiments/first_comparison/rehearse.sh "$work"
+echo "$work"
+cat "$work/review/replay/verification.json"
+cat "$work/review/comparison.md"
+```
+
+Look for `verified` set to true and three original/replay pairs. A and B are constructed observations. The third run reuses A’s samples with a different declared resolution. Compare `review/blind.md` (inconclusive) with `review/comparison.md` (supported for these constructed cases). Keep `review/` together so the evidence links work.
+
+### What does a width leave out?
+
+Run the second example in a fresh directory. Open the printed path in a browser. The walkthrough works offline.
+
+```sh
+work="$(mktemp -d)/contrast"
+sh experiments/first_comparison/rehearse.sh "$work" adversarial
+echo "$work/review/walkthrough.html"
+```
+
+Both profiles have a 2 ms mean and 1 ms RMS width. One has no weight at the mean, the other has 75%. The second view of A straddles the resolution limit. The [comparison stays inconclusive](experiments/first_comparison/README.md#same-width-different-profiles) even after successful replay and evaluation.
+
+### W0 CLI
+
+[Ingest a summary, assess it, run and replay the operation, then inspect, verify and export the store](QUICKSTART.md). The [W0 requirements](build_pack/prds/PRD-W0-workbench.md) describe the acceptance tests. To run the repository checks, follow the [maintenance runbook](RUNBOOKS.md#change-and-verify-the-workbench).
 
 ## Documents
 
 | Document | Audience | What it is |
 | --- | --- | --- |
-| [Sender checklist](experiments/first_comparison/send-review.md) · [Reviewer guide](experiments/first_comparison/reviewer/README.md) | Producer and colleague | Check the host, deliver two sealed examples and separate checksums, pause before evaluation and return three files |
+| [Charter worksheet](experiments/first_comparison/charter.md) | Experiment lead and Signals Engineer | Record the claim, a counterexample and the decision to proceed, revise or defer |
 | [First comparison brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | Choose two records, a shared interpretation, and a case where the analogy breaks |
 | [Literature and source review](reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) | Signals Engineer and domain contributors | Compare the measured evidence, candidate records and limits of RMS delay spread |
 | [Source plan](experiments/first_comparison/source-plan.md) · [Fillable decision sheet](output/pdf/comparison-decision.pdf) | Experiment lead and reference custodian | Choose a retrospective or held-out check, revise the question, or defer selection |
@@ -32,16 +71,16 @@ The [rehearsal checks](experiments/first_comparison/rehearsal-checks.md) show ho
 
 ### Design references
 
-The specification, explainers and diagrams describe a broader proposed system. See the [implemented layout and CLI](build_pack/02_repo_layout.md) for what runs today.
+The specification, explainers and diagrams below describe the broader proposal. See the [implemented architecture](ARCHITECTURE.md) for the current system.
 
 | Document | Audience | What it covers |
 | --- | --- | --- |
 | [Crossfade in Two Pages](docs/Crossfade-in-Two-Pages.md) | Signals experts | The physics, the choices, and how the ML and LLM pieces fit, in about 1,400 words |
 | [Crossfade Technical Spec](docs/Crossfade-Technical-Spec.md) | Engineers and reviewers | v0.3 contracts, architecture, evaluation protocol, proposed slices, open questions and sources |
 | [Build pack v0.3](build_pack/README.md) | Implementers | Meta-architecture, the five contracts, repo layout, evaluation protocol, slices W0 to W3, decision register, PRDs, templates |
-| [Crossfade: The Mathematics in Three Pages](docs/tex/crossfade-math-brief.tex) | The signals lead, first read | LaTeX. The math edition condensed to three pages with the same nine checks; PDF alongside |
-| [Crossfade: The Mathematics to Check](docs/tex/crossfade-math.tex) | The signals lead | LaTeX. Every equation the platform relies on, with nine numbered checks; two are on the critical path. Build with `make -C docs/tex` (tectonic) |
-| [Architecture diagram](docs/tex/figures/architecture-standalone.pdf) | Anyone | One page: layers L0 to L7, the five record types, the three execution paths and the ledger. TikZ source in `docs/tex/figures/architecture.tikz`, also Figure 1 of the full thesis |
+| [Crossfade: The Mathematics in Three Pages](docs/tex/crossfade-math-brief.tex) | The signals lead, first read | LaTeX. The math edition condensed to three pages with the same nine checks and a PDF alongside |
+| [Crossfade: The Mathematics to Check](docs/tex/crossfade-math.tex) | The signals lead | LaTeX. Every equation the platform relies on, with nine numbered checks. Two are on the critical path. Build with `make -C docs/tex` (tectonic) |
+| [Proposed architecture diagram](docs/tex/figures/architecture-standalone.pdf) | Anyone | One page covering layers L0 to L7, the five record types, the three execution paths and the ledger. TikZ source in `docs/tex/figures/architecture.tikz`, also Figure 1 of the full thesis |
 | [Crossfade, full thesis](docs/tex/crossfade-full.tex) | Anyone who wants the whole argument in one document | LaTeX. Motivation, the mathematics, architecture and contracts, models, uncertainty, evaluation protocol, build plan, decision register, open questions |
 
 ## Layout
@@ -49,58 +88,12 @@ The specification, explainers and diagrams describe a broader proposed system. S
 ```
 docs/          technical spec, engineer briefs, build plans, and LaTeX sources in docs/tex/
 build_pack/    build pack v0.3, contracts, implementation notes and proposed work
-archive/       how we got here: the transcript, the two original plans, the synthesis,
+archive/       the transcript, the two original plans, the synthesis,
                the v0.2 review and responses, the superseded v0.2 build pack, the v0.1 spec export
 crossfade/     the W0 workbench package on main
 packs/         registered profile and summary fixtures
+tasks/         task specifications for the CLI
+tests/         acceptance, comparison and handoff checks
 plans/         current implementation order
 experiments/   the synthetic comparison and Signals Engineer handoff
 ```
-
-## Running the W0 workbench
-
-Use [uv](https://docs.astral.sh/uv/getting-started/installation/) from the checkout root. CI uses uv 0.13.5. The shared rehearsal environment uses managed CPython 3.14.3 from [`.python-version`](.python-version) and the versions in [`uv.lock`](uv.lock). The package itself still declares Python 3.11 or later.
-
-```sh
-uv sync --locked --managed-python --extra dev
-.venv/bin/python -m pip check
-.venv/bin/ruff check crossfade packs tests experiments/first_comparison
-.venv/bin/ruff format --check crossfade packs tests experiments/first_comparison
-.venv/bin/python -m pytest -q
-```
-
-The first sync may download Python and packages. Start with a fresh checkout or move an existing `.venv` aside if you need to keep it. This also recovers from a broken interpreter link. The locked sync refuses a stale lockfile. When intentionally changing dependencies, run `uv lock --managed-python`, review the diff and repeat the checks. Keep the lockfile and source revision together.
-
-Run the same synthetic handoff as CI in a fresh directory on macOS or Linux.
-
-```sh
-work="$(mktemp -d)/comparison"
-sh experiments/first_comparison/rehearse.sh "$work"
-cat "$work/review/comparison.md"
-```
-
-The [handoff guide](experiments/first_comparison/README.md) explains how a second engineer can replay a sealed bundle and investigate software differences. The example uses the same samples twice to show how changing the declared resolution can change the reading.
-
-**Rehearsing a portable handoff?** The [container producer](experiments/first_comparison/container/README.md) builds a pinned Linux x64 runtime and seals both examples. The [PowerShell and POSIX launchers](experiments/first_comparison/container/REVIEW.md) use host Python 3.11+ and Docker for staged offline review. [Linux x64 and Apple silicon macOS](experiments/first_comparison/container/LINUX-MACOS.md#verified-run-at-520dcbf) completed both stages on one unchanged transfer. The [operator procedure](experiments/first_comparison/container/QUALIFICATION.md) opens the answers automatically. Full Windows replay remains open. The existing human reviewer packet still uses its original platform and commit.
-
-### What does a width leave out?
-
-The [adversarial rehearsal](experiments/first_comparison/README.md#same-width-different-profiles) shows how two different profiles can share a mean and RMS width. A second view of one profile tests when the rule should withhold a reading.
-
-```sh
-work="$(mktemp -d)/comparison"
-sh experiments/first_comparison/rehearse.sh "$work" adversarial
-echo "$work/review/walkthrough.html"
-```
-
-Open the printed path in a browser. The walkthrough works offline. Keep the review directory together for the evidence links. An **inconclusive** comparison is the expected result for this constructed example.
-
-### W0 CLI
-
-For a self-contained CLI demonstration, run the acceptance test from the repository root. It creates the example inputs and store in a temporary directory, then exercises ingest, assessment, execution, replay, inspection, verification and export.
-
-```
-.venv/bin/python -m pytest -q tests/test_cli.py::test_w0_at20_demo_sequence
-```
-
-The [W0 requirements](build_pack/prds/PRD-W0-workbench.md) describe the other fixture checks.
