@@ -1,0 +1,72 @@
+# Qualify one Linux transfer on Linux and Apple silicon
+
+**Operator only.** This automatic test opens both answer keys. Keep the test packet, control record, receipts and notes separate from the [human handoff](../send-review.md). Leave Windows for a separate run.
+
+The target is one Linux x64 producer, a different Linux x64 consumer and an Apple silicon Mac running Linux amd64 containers. Both consumers use a trusted checkout of the producer commit and a local Docker engine. Use Python 3.11+ and a POSIX shell. Allow space for the packet, two copies and the loaded image. Keep workspaces outside Git in Docker-shareable directories. Start from the checkout root.
+
+## Choose the transfer route
+
+### Private operator transfer
+
+On the Linux producer use a clean committed revision and the [producer prerequisites](README.md#run-from-the-checkout-root). Preserve the original release and its control record privately.
+
+```sh
+stage="$(mktemp -d)"
+tools=experiments/first_comparison/container
+git rev-parse HEAD
+python3 "$tools/produce.py" "$stage/release"
+python3 -I "$tools/qualify.py" prepare "$stage/release" "$stage/transfer"
+python3 -m experiments.first_comparison.container.cross_host record \
+  "$stage/transfer" > "$stage/control.json"
+```
+
+Give both operators the same five files under `transfer/packet/` using the approved file channel. Supply `control.json` and the full trusted Git revision independently. The record contains the producer digest and exact retained runtime and prediction checksum text. The operators recover the launchers, qualifier and public evaluation files from the trusted checkout. Neither operator needs the producer stores.
+
+### Optional public synthetic workflow
+
+Use [the manual workflow](../../../.github/workflows/qualify-linux-macos.yml) **only with approval for public distribution**. Ordinary pushes and PRs publish nothing. Once the workflow is on the default branch, select a reviewed revision in Actions and explicitly enable `publish`. The packet and Linux receipt are [downloadable by repository readers](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) for one day. The synthetic control record and hashes remain in the run logs under the repository's log retention policy. Never use this route for human replies, private data or private keys.
+
+The producer uploads only the five packet files. A fresh Ubuntu job downloads that packet, receives the control record through a job output and runs the Linux consumer. It uploads only `qualification.json`. Use a successful run with both jobs completed. For a fresh issuance rerun **all** jobs. Keep the run URL, revision, attempt and engine versions.
+
+On the Mac, verify the repository, reviewed commit and workflow run in Actions. Use that exact trusted checkout. Download the matching artifacts and retrieve the control record separately from the verified producer job log. The following commands assume the first attempt. Set `run` to the approved run ID and adjust the artifact suffix for a later full attempt.
+
+```sh
+set -eu
+repo=ifrit98/Crossfade
+work="$(mktemp -d)"
+gh run view "$run" -R "$repo" --json headSha,conclusion,jobs > "$work/run.json"
+test "$(jq -r .headSha "$work/run.json")" = "$(git rev-parse HEAD)"
+jq -e '.conclusion == "success" and ([.jobs[] | select(.conclusion == "success") | .name] | sort) == ["linux-consumer","producer"]' "$work/run.json" >/dev/null
+producer=$(jq -r '.jobs[] | select(.name == "producer") | .databaseId' "$work/run.json")
+gh run view -R "$repo" --job "$producer" --log > "$work/producer.log"
+sed -n 's/^.*CF_CONTROL=\({.*}\)$/\1/p' "$work/producer.log" > "$work/control.json"
+test "$(wc -l < "$work/control.json")" -eq 1
+gh run download "$run" -R "$repo" -n synthetic-packet-1 -D "$work/packet"
+gh run download "$run" -R "$repo" -n linux-receipt-1 -D "$work/linux"
+```
+
+Compare the Linux receipt SHA-256 with the Linux consumer log before using it. Preserve the packet and independent control record before expiry. The producer log and trusted checkout supply the control files separately from the packet. This still depends on trusting the repository and authenticated workflow. No signature authenticates the operator.
+
+## Cold consumer run
+
+For private transfers, set `work` to a local folder containing `packet/` and the independently authenticated `control.json`. Run on both target machines. With the workflow route the Linux step has already run.
+
+```sh
+python3 -m experiments.first_comparison.container.cross_host run \
+  "$work/packet" "$work/control.json" "$work/Cold review é"
+```
+
+The helper reconstructs and verifies the complete [transfer](QUALIFICATION.md) before calling Docker. It stops if either image digest is present. Choose a fresh engine if needed. Save the engine version, cold-start log and `Cold review é/consumer/qualification.json` or the first error. Preserve failures and retry in a new directory. Keep the original packet unchanged.
+
+## Compare both receipts
+
+On the Mac place the verified Linux receipt at `$work/linux/qualification.json`. Compare it with the local result using the same transfer.
+
+```sh
+expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["transfer_sha256"])' "$work/control.json")
+python3 -I "$work/Cold review é/transfer/control/qualify.py" compare \
+  --linux-macos --expected "$expected" "$work/linux/qualification.json" \
+  "$work/Cold review é/consumer/qualification.json"
+```
+
+Require exactly one reported `Linux x86_64` and one `Darwin arm64` host, matching seals and twelve distinct replay attempts linked to the same six originals. Keep independent host evidence with the receipts. The comparison cannot prove machine identity, a cold start or a human judgment. A second shell or a rebuilt packet does not complete this test.

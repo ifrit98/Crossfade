@@ -1,0 +1,74 @@
+name: Qualify a public synthetic transfer
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the synthetic packet and Linux receipt for one day
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  producer:
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      control: ${{ steps.stage.outputs.control }}
+      packet: ${{ steps.stage.outputs.packet }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Produce one synthetic transfer and record the independent evidence
+        id: stage
+        run: |
+          tools=experiments/first_comparison/container
+          python3 "$tools/produce.py" "$RUNNER_TEMP/release"
+          python3 -I "$tools/qualify.py" prepare "$RUNNER_TEMP/release" "$RUNNER_TEMP/transfer"
+          control=$(python3 -m experiments.first_comparison.container.cross_host record \
+            "$RUNNER_TEMP/transfer")
+          printf 'CF_CONTROL=%s\n' "$control"
+          printf 'control=%s\n' "$control" >> "$GITHUB_OUTPUT"
+          printf 'packet=synthetic-packet-%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.stage.outputs.packet }}
+          path: ${{ runner.temp }}/transfer/packet/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  linux-consumer:
+    needs: producer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.producer.outputs.packet }}
+          path: ${{ runner.temp }}/packet
+          digest-mismatch: error
+      - name: Reconstruct and replay on a separate Linux VM
+        env:
+          CONTROL: ${{ needs.producer.outputs.control }}
+        run: |
+          printf '%s\n' "$CONTROL" > "$RUNNER_TEMP/control.json"
+          python3 -m experiments.first_comparison.container.cross_host run \
+            "$RUNNER_TEMP/packet" "$RUNNER_TEMP/control.json" "$RUNNER_TEMP/Linux review é"
+          receipt="$RUNNER_TEMP/Linux review é/consumer/qualification.json"
+          jq -e '.host.system == "Linux" and .host.machine == "x86_64"' "$receipt"
+          sha256sum "$receipt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-receipt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/Linux review é/consumer/qualification.json
+          if-no-files-found: error
+          retention-days: 1

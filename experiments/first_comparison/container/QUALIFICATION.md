@@ -2,6 +2,8 @@
 
 **For test operators only.** This procedure runs both stages and opens the synthetic answer keys automatically. Keep it away from the Signals Engineer’s independent review. The [reviewer guide](REVIEW.md) preserves the human pause.
 
+For the current milestone use [one Linux transfer on Linux and Apple silicon](LINUX-MACOS.md). It checks for a cold engine and uses `compare --linux-macos` to require the two target architectures. The general procedure below also accepts same-host rehearsals.
+
 ## 1. Prepare once on the producer
 
 Use a clean committed checkout and a [newly verified release](README.md#run-from-the-checkout-root) under `$out`. Use ordinary files and directories. The operator program refuses linked sources. From the checkout root, use a separate temporary location with space for a copy of the image.
