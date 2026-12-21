@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -20,9 +21,9 @@ CONTEXT = (
     ".python-version",
     "pyproject.toml",
     "uv.lock",
-    "crossfade/*.py",
+    ":(glob)crossfade/*.py",
     "packs/__init__.py",
-    "packs/profile_fixture/*.py",
+    ":(glob)packs/profile_fixture/*.py",
     "tasks/profile.weighted_rms_width.v0.1.yaml",
     *(
         f"{FIXTURE}/{name}"
@@ -45,9 +46,26 @@ def output(*args: str) -> str:
     return subprocess.check_output(args, cwd=ROOT, text=True).strip()
 
 
+def source_archive(revision: str) -> bytes:
+    """Export the allowlist with fixed line endings and modes, independent of local Git settings."""
+    return subprocess.check_output(
+        [
+            "git",
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "tar.umask=0002",
+            "archive",
+            revision,
+            "--",
+            *CONTEXT,
+        ],
+        cwd=ROOT,
+    )
+
+
 def build_image(directory: Path, revision: str) -> dict:
-    # Never send a local checkout, credentials, evaluation keys or private files to BuildKit.
-    context = subprocess.check_output(["git", "archive", revision, "--", *CONTEXT], cwd=ROOT)
+    context = source_archive(revision)
     timestamp = output("git", "show", "-s", "--format=%ct", revision)
     builder = output(
         "docker",
@@ -104,10 +122,52 @@ def build_image(directory: Path, revision: str) -> dict:
     return manifest
 
 
+def verify_archive(archive: Path, manifest: dict) -> None:
+    """Check both image indexes and exported bytes before consulting Docker's cache."""
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != manifest["image_archive_sha256"]:
+            raise ValueError("image archive checksum differs")
+
+    with tarfile.open(archive, "r:") as tar:
+        members = {member.name: member for member in tar}
+        if len(members) != len(tar.getmembers()):
+            raise ValueError("duplicate image archive entry")
+
+        def read(name: str):
+            if name not in members or not members[name].isfile():
+                raise ValueError(f"missing image file: {name}")
+            return tar.extractfile(members[name])
+
+        def read_json(name: str):
+            with read(name) as stream:
+                return json.load(stream)
+
+        def check_blob(digest: str) -> str:
+            if not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
+                raise ValueError("invalid image digest")
+            expected = digest.removeprefix("sha256:")
+            name = f"blobs/sha256/{expected}"
+            with read(name) as blob:
+                if hashlib.file_digest(blob, "sha256").hexdigest() != expected:
+                    raise ValueError(f"image blob checksum differs: {name}")
+            return name
+
+        # BuildKit's single-platform Docker export has OCI and Docker-compatible indexes.
+        (entry,) = read_json("index.json")["manifests"]
+        if entry["digest"] != manifest["image_digest"]:
+            raise ValueError("archive image digest differs from build metadata")
+        image = read_json(check_blob(entry["digest"]))
+        if image["config"]["digest"] != manifest["image_id"]:
+            raise ValueError("archive image ID differs from build metadata")
+        config = check_blob(manifest["image_id"])
+        layers = [check_blob(layer["digest"]) for layer in image["layers"]]
+        (docker,) = read_json("manifest.json")
+        if docker["Config"] != config or docker["Layers"] != layers:
+            raise ValueError("Docker and OCI image indexes disagree")
+
+
 def load_image(archive: Path, manifest: dict) -> None:
-    for field in ("image_digest", "image_id"):
-        if not re.fullmatch(r"sha256:[a-f0-9]{64}", manifest[field]):
-            raise ValueError(f"invalid {field}")
+    verify_archive(archive, manifest)
     subprocess.run(["docker", "image", "load", "--input", archive], check=True)
     (image,) = json.loads(output("docker", "image", "inspect", manifest["image_id"]))
     if (
@@ -161,7 +221,8 @@ def produce(destination: Path) -> None:
     if ROOT in target.resolve().parents:
         raise ValueError("choose an output directory outside the checkout")
     revision = output("git", "rev-parse", "HEAD")
-    subprocess.run(["git", "diff", "--exit-code", "--stat", revision, "--"], cwd=ROOT, check=True)
+    if output("git", "status", "--porcelain", "--untracked-files=no"):
+        raise ValueError("commit staged and unstaged changes before building")
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         build = Path(tmp)
         manifest = build_image(build, revision)

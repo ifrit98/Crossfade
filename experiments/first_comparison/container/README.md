@@ -11,7 +11,7 @@ out="$(mktemp -d)/comparison"
 python3 experiments/first_comparison/container/produce.py "$out"
 ```
 
-Use a **new** path outside the checkout. Commit tracked edits first. The [producer](produce.py) reads a small list of files from the chosen Git commit at HEAD through `git archive`. Local files, Git history, evaluation keys and business data stay outside the build. Use the script as the build entry point. A direct build of the working directory would bypass these controls.
+Use a **new** path outside the checkout. Commit staged and unstaged edits to tracked files first. The [producer](produce.py) exports selected files at HEAD through `git archive` with automatic line-ending conversion disabled and a fixed file mode mask. Untracked files, Git history and evaluation keys stay outside the build. Use the script as the build entry point. A direct build of the working directory would bypass these controls.
 
 The [Dockerfile](Dockerfile) pins Linux amd64 images for CPython 3.14.3 and uv 0.13.5 by digest. A temporary, pinned BuildKit builder uses the commit timestamp for layer timestamps. Installation uses the repository lock, wheels only and the dev extra for pip. The code runs from the exported source. Git substitutes the full commit in the [archive](../../../.gitattributes), so workers can record their revision offline. The exported source hash of `runs.py` therefore differs from a native checkout. Always generate fresh bundles with the image.
 
@@ -41,7 +41,7 @@ The schema is specific to this comparison. The [run and record contracts](../../
 | `software` | The [existing runtime inventory](../run.py#L76) including Python, the active dependency versions and the computation source hashes. |
 | `predictions_sha256` | The original SHA-256 of each prediction file keyed by `default` and `adversarial`. Timestamps and new run IDs make each issuance distinct. |
 
-Protect the manifest independently. It is unsigned. A later consumer must verify the archive against this trusted record before loading it and check the actual image ID and platform before executing.
+Protect the manifest independently. It is unsigned. Before loading the archive, the producer checks the tar checksum and verifies the image manifest, configuration and ordered layer bytes against their digests. The OCI and Docker indexes must describe the same image. Inspecting a cached image alone cannot establish what was exported. A later consumer must repeat the archive checks against a trusted copy of this record, then check the loaded image ID, revision and platform before executing.
 
 ## Verification and troubleshooting
 
