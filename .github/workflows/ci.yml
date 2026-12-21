@@ -39,8 +39,39 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compare two Linux builds and rehearse offline review with sh and PowerShell
-        run: python3 tests/check_container_build.py
+      - name: Compare two Linux builds and stage one release
+        run: python3 tests/check_container_build.py --stage "$RUNNER_TEMP/qualification"
+      - name: Run both launchers with empty image stores and no producer workspace
+        run: |
+          cd "$RUNNER_TEMP/qualification"
+          expected=$(cat expected.txt)
+          for shell in sh pwsh; do
+            (
+              state=$(mktemp -d)
+              unit="crossfade-review-$shell"
+              export DOCKER_HOST="unix://$state/engine.sock"
+              echo '{}' > "$state/daemon.json"
+              sudo systemd-run --unit="$unit" --collect --property=RuntimeMaxSec=600 \
+                "$(command -v dockerd)" --config-file="$state/daemon.json" \
+                --host="$DOCKER_HOST" --data-root="$state/data" --exec-root="$state/exec" \
+                --pidfile="$state/docker.pid" --bridge=none --ip-forward=false \
+                --iptables=false --ip6tables=false --ip-masq=false
+              trap 'sudo systemctl stop "$unit"' EXIT
+              for _ in {1..30}; do
+                if docker info >/dev/null 2>&1; then break; fi
+                sleep 1
+              done
+              docker info --format '{{.DockerRootDir}}' | grep -Fx "$state/data"
+              images=$(docker image ls -aq)
+              test -z "$images"
+              python3 -I transfer/control/qualify.py run "$shell review é" \
+                --expected "$expected" --shell "$shell"
+              image_id=$(jq -r .image_id "$shell review é/qualification.json")
+              docker image inspect "$image_id" --format '{{.Id}}' | grep -Fx "$image_id"
+            )
+          done
+          python3 -I transfer/control/qualify.py compare --expected "$expected" \
+            "sh review é/qualification.json" "pwsh review é/qualification.json"
 
   verify:
     runs-on: ubuntu-24.04

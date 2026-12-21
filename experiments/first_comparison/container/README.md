@@ -1,6 +1,6 @@
 # Produce the synthetic comparison in a fixed Linux image
 
-For the experiment lead. This step builds the runtime, generates both examples and checks that the same image can replay them with the network disabled. The [container reviewer guide](REVIEW.md) covers the next two commands. Keep the [matching-host handoff](../send-review.md) in use until the container packet has passed on the intended machine.
+For the experiment lead. This step builds the runtime, generates both examples and checks that the same image can replay them with the network disabled. Use the [qualification procedure](QUALIFICATION.md) for automated tests on another machine and the [container reviewer guide](REVIEW.md) for the staged human review. Keep the [matching-host handoff](../send-review.md) in use until the container packet has passed on the intended machine.
 
 ## Run from the checkout root
 
@@ -73,6 +73,6 @@ Before loading the archive, both producer and reviewer check the tar checksum an
 
 The [sealer](seal.py) runs twice in separate network-disabled containers. First it writes the producer stores, seals and manifest. The second container gets only read-only bundles and retained files plus the host’s build metadata. It checks both bundles before replaying the six roles in temporary stores with the [exact verifier](../reproduce.py). No answer key or evaluated report participates. A failed check stops publication. Preserve the terminal error and use a fresh directory after resolving the cause.
 
-Run `python3 tests/check_container_build.py` on the producer host with `sh` and `pwsh` to repeat the [Linux CI check](../../../.github/workflows/ci.yml). It uses two independent builders and compares the image manifest digest, image ID, revision, lockfile digest and runtime inventory. Each archive and prediction file is checked against its own retained digest. The test also compares the two sets of predictions, excluding only run IDs and start and finish times. Both shells then consume copies of the first release on that Linux runner. Check Windows Linux containers and Apple silicon emulation separately before claiming host support.
+Run `python3 tests/check_container_build.py` on the producer host with `sh` and `pwsh` for a local rehearsal on your existing engine. It uses two independent builders and compares the image manifest digest, image ID, revision, lockfile digest and runtime inventory. Each archive and prediction file is checked against its own retained digest. The test compares the two sets of predictions, excluding only run IDs and start and finish times. Both shells consume copies of the first release. [Linux CI](../../../.github/workflows/ci.yml) additionally starts an empty engine for each shell and compares the receipts.
 
 When upgrading Python, uv or BuildKit, confirm the replacement manifest digests and align the pins with [the locked setup](../../../README.md#running-the-w0-workbench). Repeat both builds and keep earlier materials with their original evidence.

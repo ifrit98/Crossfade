@@ -115,6 +115,8 @@ The [container rehearsal](../../experiments/first_comparison/container/README.md
 - `evaluate` resumes the same release in a separate offline process. Verify both saved replays, blind reports, reply copies and release-bound keys before writing either comparison. In this fixed image, require each replay's `code_rev` and `env_lock_hash` to match its original at both stages. Keep first impressions and failed attempts. Refuse overwrites.
 - The reply contains only `review-record.md`, `default-verification.json` and `adversarial-verification.json`. The notes include the replay platform, Python version, revision, image digest and loaded ID. The [reviewer tests](../../tests/test_container_reviewer.py) and [Linux rehearsal](../../tests/check_container_build.py) exercise these boundaries. Other host environments need separate evidence.
 
+The separate [operator qualification](../../experiments/first_comparison/container/QUALIFICATION.md) records the digest of the exact transfer, observed host and shell, source revision, image and archive identities and both verification records in `qualification.json`. Only a successful two-stage rehearsal can issue a receipt. Require unambiguous JSON and a complete host record with system, machine, release, Python version and shell. Match all six attempts to the retained originals. Reject replay IDs that match any original or another replay across receipts. Keep automated evidence outside the three-file human reply.
+
 ## Implementation increments
 
 Each ends with a runnable test.

@@ -1,16 +1,25 @@
 # Crossfade: cold-pickup handoff
 
-## Current handoff · December 12, 2026
+## Current handoff · December 20, 2026
 
-**Reviewing a delivered packet?** Start with the [packet guide](experiments/first_comparison/reviewer/README.md) in the extracted folder. Use the revision supplied with it and save the project documents for after your first reading.
+**Reviewing a delivered packet?** Stop here. Use the instructions inside your packet and save the project documents for after your first reading. Operator qualification opens the answers automatically.
 
-**Picking up development?** Start with the [roadmap](plans/implementation-order.md) for merged work and the next decisions. Follow the [locked setup](README.md#running-the-w0-workbench) and [repository gate](AGENTS.md). [Reproduce the checks](experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks) to exercise both synthetic examples and the reviewer workflow on your checkout.
+**Next decision for the experiment lead** — Confirm the Signals Engineer’s OS, architecture and approved tools. A matching Apple silicon Mac can use the existing handoff now. Pursue portable qualification in parallel. The engineer’s judgment about which work carries over to B is still the critical question.
 
-The [evidence review](reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) and [source plan](experiments/first_comparison/source-plan.md) cover published methods and public metadata. Actual measurements and the study design await approval. For the independent replay, follow the [sender checklist](experiments/first_comparison/send-review.md) and give the reviewer the [packet instructions](experiments/first_comparison/reviewer/README.md). Keep the evaluated walkthrough for after the first reading.
+### Engineering checkpoint
 
-For the meeting, bring the [brief](docs/two-domain-comparison-brief.md), the [decision sheet](output/pdf/comparison-decision.pdf), the offline walkthrough and the [worksheet](experiments/first_comparison/charter.md). The [build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) keeps real observations and scientific acceptance open pending the engineer's decisions.
+The W0 workbench and two synthetic comparisons are implemented. [#18](https://github.com/ifrit98/Crossfade/pull/18) pins the Linux amd64 producer, [#19](https://github.com/ifrit98/Crossfade/pull/19) adds staged offline review and [#20](https://github.com/ifrit98/Crossfade/pull/20) adds transfer and receipt checks. [CI](.github/workflows/ci.yml) runs both launchers with separate empty Docker engines on **one Linux host**. The Windows job checks PowerShell startup and early refusal. Independent Linux, Windows and Apple silicon container runs on one transfer remain open. CI retains no packet for later distribution.
 
-The September snapshot below preserves earlier branches, test counts and proposals. Use the current roadmap for priorities and the [conventions](#8-conventions-to-keep) for maintaining the shared document exports.
+To resume development, inspect `git status --short --branch` and preserve local changes. Start on an up-to-date `main`. Use the [locked setup](README.md#running-the-w0-workbench) and [repository gate](AGENTS.md). For a local rehearsal, [exercise the native reviewer workflow](experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks). For container work, use a Linux x64 producer with Docker and Buildx. Keep development output outside the checkout.
+
+### Resume in this order
+
+1. **Check the human handoff.** Verify whether the engineer has received a packet or returned evidence before sending anything. The December 12 ZIP is tied to `Darwin arm64` and [06223cc](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3). Keep the original ZIP and matching checksums together privately. Follow the [sender checklist](experiments/first_comparison/send-review.md), deliver the checksums separately and hold back meeting materials. If the host differs, use a verified matching-host reissue or wait for qualification.
+2. **Qualify portability separately.** Find any retained engineering transfer and its independent digest first. If none exists, [produce once](experiments/first_comparison/container/README.md#run-from-the-checkout-root) from a clean committed revision. Follow [prepare, run and compare](experiments/first_comparison/container/QUALIFICATION.md) using those same bytes on each target. Preserve each receipt or first failure privately. A rebuild starts a different series. Never send the operator controls or automated notes to the human reviewer.
+3. **Check the independent reply.** Match both seals and the six original and replayed IDs using the [return checklist](experiments/first_comparison/send-review.md#when-the-reply-arrives). Preserve first impressions, prior exposure, what carried over to B, rework, clarification and any observed time. A blocked attempt is useful. Keep correspondence and replies out of Git.
+4. **Make the E0 decision.** After the independent exercise, use the [brief](docs/two-domain-comparison-brief.md), [decision sheet](output/pdf/comparison-decision.pdf) and [charter worksheet](experiments/first_comparison/charter.md). Ask which judgment the engineer would reuse, what would disprove it and who controls the references. Record a charter, a revision or a deferral. The [evidence review](reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) and [source plan](experiments/first_comparison/source-plan.md) are preparation. Real observations, thresholds and scientific acceptance await approval.
+
+Use the [roadmap](plans/implementation-order.md) for current priorities and the [build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) for exit criteria. The September snapshot below is historical. Its branches, commands, counts and proposed priorities have been superseded. Keep the [maintenance conventions](#8-conventions-to-keep).
 
 ## September snapshot
 
