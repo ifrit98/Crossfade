@@ -81,7 +81,7 @@ cat "$work/review/comparison.md"
 
 The [handoff guide](experiments/first_comparison/README.md) explains how a second engineer can replay a sealed bundle and investigate software differences. The example uses the same samples twice to show how changing the declared resolution can change the reading.
 
-**Rehearsing a portable handoff?** The [container producer](experiments/first_comparison/container/README.md) builds a pinned Linux x64 runtime and seals both examples. The [PowerShell and POSIX launchers](experiments/first_comparison/container/REVIEW.md) use host Python 3.11+ and Docker for staged offline review. The [operator qualification procedure](experiments/first_comparison/container/QUALIFICATION.md) runs both stages automatically. Qualification of the same release on different hosts remains open. The existing reviewer packet still uses its original platform and commit.
+**Rehearsing a portable handoff?** The [container producer](experiments/first_comparison/container/README.md) builds a pinned Linux x64 runtime and seals both examples. The [PowerShell and POSIX launchers](experiments/first_comparison/container/REVIEW.md) use host Python 3.11+ and Docker for staged offline review. [Linux x64 and Apple silicon macOS](experiments/first_comparison/container/LINUX-MACOS.md#verified-run-at-520dcbf) completed both stages on one unchanged transfer. The [operator procedure](experiments/first_comparison/container/QUALIFICATION.md) opens the answers automatically. Full Windows replay remains open. The existing human reviewer packet still uses its original platform and commit.
 
 ### What does a width leave out?
 

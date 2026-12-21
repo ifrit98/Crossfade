@@ -2,6 +2,8 @@
 
 **For test operators only.** This procedure runs both stages and opens the synthetic answer keys automatically. Keep it away from the Signals Engineer’s independent review. The [reviewer guide](REVIEW.md) preserves the human pause.
 
+For the current milestone use [one Linux transfer on Linux and Apple silicon](LINUX-MACOS.md). It checks for a cold engine and uses `compare --linux-macos` to require the two target architectures. The general procedure below also accepts same-host rehearsals.
+
 ## 1. Prepare once on the producer
 
 Use a clean committed checkout and a [newly verified release](README.md#run-from-the-checkout-root) under `$out`. Use ordinary files and directories. The operator program refuses linked sources. From the checkout root, use a separate temporary location with space for a copy of the image.
@@ -61,4 +63,4 @@ The check matches each receipt to the transfer, revision, archive, image manifes
 | Windows x64 | PowerShell completes both stages on a local Linux engine, including drive paths, writable mounts and working links. |
 | Apple silicon macOS | The same Linux amd64 image completes both stages under emulation with correct file sharing and permissions. |
 
-[CI](../../../.github/workflows/ci.yml) uses two fresh Docker engines on one ephemeral Linux runner. Each starts without images and consumes the same files after the temporary producer workspaces have closed. The Windows job covers launcher startup and early refusal. Two shells on one Linux runner count as one host. Keep independent machines, the separate handoff and the colleague's reply open until the corresponding evidence exists.
+[CI](../../../.github/workflows/ci.yml) uses two fresh Docker engines on one ephemeral Linux runner. Each starts without images and consumes the same files after the temporary producer workspaces have closed. Two shells on one Linux runner count as one host. See the [separate Linux and Mac result](LINUX-MACOS.md#verified-run-at-520dcbf) for the qualified environments. Windows CI covers launcher startup and early refusal. Full Windows replay and the colleague's reply remain open.

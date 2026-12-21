@@ -243,7 +243,9 @@ def qualify(transfer: Path, root: Path, expected: str, shell: str) -> dict:
     return result
 
 
-def compare(transfer: Path, expected: str, receipts: list[Path]) -> list[dict]:
+def compare(
+    transfer: Path, expected: str, receipts: list[Path], *, linux_macos: bool = False
+) -> list[dict]:
     require(identity(transfer) == expected, "transfer differs from the producer digest")
     manifest = read_json(transfer / "control/retained/runtime.json")
     files = {name: transfer / "packet/bundles" / name / "predictions.json" for name in EXAMPLES}
@@ -257,6 +259,12 @@ def compare(transfer: Path, expected: str, receipts: list[Path]) -> list[dict]:
         check_host(host)
         check_attempts(receipt["verifications"], files, manifest, seen)
         hosts.append(host)
+    if linux_macos:
+        require(
+            sorted((h["system"], h["machine"]) for h in hosts)
+            == [("Darwin", "arm64"), ("Linux", "x86_64")],
+            "expected one Linux x64 and one Apple silicon macOS receipt",
+        )
     return hosts
 
 
@@ -272,13 +280,15 @@ if __name__ == "__main__":
     consume.add_argument("--shell", choices=("sh", "pwsh"), required=True)
     check = commands.add_parser("compare")
     check.add_argument("--expected", required=True)
+    check.add_argument("--linux-macos", action="store_true", help="require both target hosts")
     check.add_argument("receipts", type=Path, nargs="+")
     args = parser.parse_args()
     transfer = Path(__file__).resolve().parents[1]
     if args.command == "prepare":
         print(prepare(args.release, args.transfer))
     elif args.command == "compare":
-        print(json.dumps(compare(transfer, args.expected, args.receipts), indent=2))
+        hosts = compare(transfer, args.expected, args.receipts, linux_macos=args.linux_macos)
+        print(json.dumps(hosts, indent=2))
     else:
         result = qualify(transfer, args.out.absolute(), args.expected, args.shell)
         print(

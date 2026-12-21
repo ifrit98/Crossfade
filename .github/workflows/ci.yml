@@ -43,7 +43,10 @@ jobs:
         run: python3 tests/check_container_build.py --stage "$RUNNER_TEMP/qualification"
       - name: Run both launchers with empty image stores and no producer workspace
         run: |
-          cd "$RUNNER_TEMP/qualification"
+          stage="$RUNNER_TEMP/qualification"
+          python3 -m experiments.first_comparison.container.cross_host record \
+            "$stage/transfer" > "$stage/control.json"
+          cd "$stage"
           expected=$(cat expected.txt)
           for shell in sh pwsh; do
             (
@@ -64,17 +67,25 @@ jobs:
               docker info --format '{{.DockerRootDir}}' | grep -Fx "$state/data"
               images=$(docker image ls -aq)
               test -z "$images"
-              python3 -I transfer/control/qualify.py run "$shell review é" \
-                --expected "$expected" --shell "$shell"
+              if [ "$shell" = sh ]; then
+                cd "$GITHUB_WORKSPACE"
+                python3 -m experiments.first_comparison.container.cross_host run \
+                  "$stage/transfer/packet" "$stage/control.json" "$stage/sh review é"
+                receipt="$stage/sh review é/consumer/qualification.json"
+              else
+                python3 -I transfer/control/qualify.py run "$shell review é" \
+                  --expected "$expected" --shell "$shell"
+                receipt="$stage/$shell review é/qualification.json"
+              fi
               # The initially empty store must now have exactly one verified image.
               loaded=$(docker image ls -aq --no-trunc)
               jq -e --arg id "$loaded" '.image_id == $id or .image_digest == $id' \
-                "$shell review é/qualification.json" >/dev/null
+                "$receipt" >/dev/null
               docker image inspect "$loaded" --format '{{.Id}}' | grep -Fx "$loaded"
             )
           done
           python3 -I transfer/control/qualify.py compare --expected "$expected" \
-            "sh review é/qualification.json" "pwsh review é/qualification.json"
+            "sh review é/consumer/qualification.json" "pwsh review é/qualification.json"
 
   verify:
     runs-on: ubuntu-24.04

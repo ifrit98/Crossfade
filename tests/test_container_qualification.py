@@ -4,11 +4,12 @@ import json
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
-from experiments.first_comparison.container import qualify
+from experiments.first_comparison.container import cross_host, qualify
 
 
 @pytest.fixture
@@ -39,6 +40,141 @@ def test_prepare_is_allowlisted_and_platform_independent(release, tmp_path):
         qualify.prepare(release, transfer)
     with pytest.raises(FileExistsError):
         qualify.qualify(moved, transfer, expected, "sh")
+
+
+@pytest.fixture
+def split_transfer(release, tmp_path):
+    # Use the actual committed-file layout. Only the image and predictions are stand-ins.
+    source = Path(qualify.__file__).parent
+    for name in qualify.CONTROL:
+        if name.startswith("launchers/"):
+            shutil.copyfile(source / Path(name).name, release / name)
+        if name.startswith("evaluation/"):
+            shutil.copyfile(source.parent / name, release / name)
+    manifest = {
+        "schema_version": 1,
+        "platform": "linux/amd64",
+        "revision": "1" * 40,
+        "uv_lock_sha256": "2" * 64,
+        "image_id": "sha256:" + "3" * 64,
+        "image_digest": "sha256:" + "4" * 64,
+        "image_archive_sha256": qualify.digest(release / "image.tar"),
+        "software": {},
+        "predictions_sha256": {
+            name: qualify.digest(release / "bundles" / name / "predictions.json")
+            for name in qualify.EXAMPLES
+        },
+    }
+    retained = release / "retained"
+    (retained / "runtime.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (retained / "retained-sha256.txt").write_text(
+        "".join(
+            f"{digest}  {name}/predictions.json\n"
+            for name, digest in manifest["predictions_sha256"].items()
+        )
+    )
+    transfer = tmp_path / "source"
+    expected = qualify.prepare(release, transfer)
+    return transfer, expected, manifest
+
+
+def test_reassemble_exact_transfer_from_packet_and_trusted_checkout(split_transfer, tmp_path):
+    transfer, expected, _ = split_transfer
+    command = [sys.executable, "-m", "experiments.first_comparison.container.cross_host"]
+    record = subprocess.check_output([*command, "record", transfer])
+    assert len(record.splitlines()) == 1
+    data = json.loads(record)
+    assert set(data) == {"transfer_sha256", "runtime", "checksums"}
+    assert data["transfer_sha256"] == expected
+    trusted = tmp_path / "control.json"
+    trusted.write_bytes(record)
+    packet = transfer / "packet"
+    shutil.rmtree(transfer / "control")
+    target = tmp_path / "review é"
+    assert cross_host.restore(packet, trusted, target) == expected
+    assert qualify.identity(target) == expected
+    with pytest.raises(FileExistsError):
+        cross_host.restore(packet, trusted, target)
+
+
+@pytest.mark.parametrize(
+    "damage", ["packet", "extra", "link", "control", "digest", "duplicate", "unknown", "checkout"]
+)
+def test_invalid_transfer_stops_before_docker(split_transfer, tmp_path, monkeypatch, damage):
+    transfer, _, _ = split_transfer
+    data = cross_host.record(transfer)
+    packet = transfer / "packet"
+    if damage == "packet":
+        (packet / "image.tar").write_bytes(b"unrelated image")
+    elif damage == "extra":
+        (packet / "qualify.py").touch()
+    elif damage == "link":
+        packet = tmp_path / "link"
+        packet.symlink_to(transfer / "packet", target_is_directory=True)
+    elif damage == "control":
+        data["runtime"] += "\n"
+    elif damage == "digest":
+        data["transfer_sha256"] = "0" * 64
+    elif damage == "unknown":
+        data["extra"] = "ambiguous control input"
+    elif damage == "checkout":
+        (transfer / "control/launchers/host.py").write_text("different trusted revision")
+        data = cross_host.record(transfer)
+    trusted = tmp_path / "control.json"
+    text = json.dumps(data)
+    if damage == "duplicate":
+        text = '{"runtime":"",' + text[1:]
+    trusted.write_text(text)
+    monkeypatch.setattr(cross_host.host, "local_docker", Mock(side_effect=AssertionError))
+    out = tmp_path / "consumer"
+    with pytest.raises(ValueError):
+        cross_host.run(packet, trusted, out)
+    assert not (out / "consumer/qualification.json").exists()
+
+
+def test_cold_workspace_cannot_modify_the_incoming_packet(split_transfer, tmp_path):
+    transfer, expected, _ = split_transfer
+    packet = transfer / "packet"
+    trusted = tmp_path / "control.json"
+    trusted.write_text(json.dumps(cross_host.record(transfer)))
+    with pytest.raises(ValueError, match="outside"):
+        cross_host.run(packet, trusted, packet / "workspace")
+    assert qualify.identity(transfer) == expected
+
+
+@pytest.mark.parametrize("cached", ["image_id", "image_digest", None])
+def test_cold_run_checks_both_ids_before_the_launcher(
+    split_transfer, tmp_path, monkeypatch, cached
+):
+    transfer, expected, manifest = split_transfer
+    trusted = tmp_path / "control.json"
+    trusted.write_text(json.dumps(cross_host.record(transfer)))
+    monkeypatch.setattr(
+        cross_host.host, "local_docker", lambda: ["docker", "--host", "unix:///local"]
+    )
+
+    def output(command, **kwargs):
+        if "version" in command:
+            return "test-engine"
+        assert {"image", "ls", "--all", "--no-trunc", "--quiet"} <= set(command)
+        return "unrelated\n" + (manifest[cached] + "\n" if cached else "")
+
+    monkeypatch.setattr(subprocess, "check_output", output)
+    launch = Mock()
+    monkeypatch.setattr(subprocess, "run", launch)
+    out = tmp_path / "consumer"
+    if cached:
+        with pytest.raises(ValueError, match="already present"):
+            cross_host.run(transfer / "packet", trusted, out)
+        launch.assert_not_called()
+    else:
+        cross_host.run(transfer / "packet", trusted, out)
+        args = launch.call_args.args[0]
+        assert args[1:4] == ["-I", out / "transfer/control/qualify.py", "run"]
+        assert args[args.index("--expected") + 1] == expected
+        assert launch.call_args.kwargs["env"]["DOCKER_HOST"] == "unix:///local"
+        assert "DOCKER_CONTEXT" not in launch.call_args.kwargs["env"]
+        assert launch.call_args.kwargs["check"]
 
 
 @pytest.mark.parametrize("link", ["image.tar", "bundles/default", "launchers/host.py"])
@@ -203,25 +339,8 @@ def test_receipt_records_observed_host_and_original_artifact(release, tmp_path, 
     assert all(receipt[k] == v for k, v in manifest.items())
 
 
-@pytest.mark.parametrize(
-    "damage",
-    [
-        "mixed",
-        "runtime",
-        "missing",
-        "duplicate",
-        "seal",
-        "role",
-        "attempt",
-        "other_original",
-        "other_fixture",
-        "duplicate_key",
-        "host",
-        "shell",
-        "blank",
-    ],
-)
-def test_compare_rejects_mixed_or_reused_evidence(release, tmp_path, damage):
+@pytest.fixture
+def linux_receipt(release, tmp_path):
     manifest = {key: key for key in qualify.IMAGE_FIELDS}
     checks, seals = {}, {}
     for i, name in enumerate(qualify.EXAMPLES):
@@ -247,7 +366,68 @@ def test_compare_rejects_mixed_or_reused_evidence(release, tmp_path, damage):
         "python": "3.11",
         "shell": "sh",
     }
-    receipt = dict(manifest, transfer_sha256=expected, verifications=checks, host=host)
+    return transfer, dict(manifest, transfer_sha256=expected, verifications=checks, host=host)
+
+
+@pytest.mark.parametrize(
+    "system,machine",
+    [("Darwin", "arm64"), ("Linux", "x86_64"), ("Darwin", "x86_64"), ("Windows", "AMD64")],
+)
+def test_linux_macos_pair_requires_two_target_platforms(linux_receipt, tmp_path, system, machine):
+    transfer, receipt = linux_receipt
+    first = tmp_path / "linux.json"
+    first.write_text(json.dumps(receipt))
+    receipt["host"].update(system=system, machine=machine)
+    for i, check in enumerate(receipt["verifications"].values()):
+        for j, ids in enumerate(check["attempts"].values()):
+            ids["replayed"] = f"run_{30 + i * 3 + j:032x}"
+    second = tmp_path / "second.json"
+    second.write_text(json.dumps(receipt))
+    args = [
+        sys.executable,
+        "-I",
+        transfer / "control/qualify.py",
+        "compare",
+        "--expected",
+        receipt["transfer_sha256"],
+        "--linux-macos",
+    ]
+    result = subprocess.run([*args, second, first], capture_output=True, text=True)
+    if (system, machine) == ("Darwin", "arm64"):
+        assert result.returncode == 0, result.stderr
+        assert [h["system"] for h in json.loads(result.stdout)] == ["Darwin", "Linux"]
+        # Different OS labels must never excuse reuse of a replay ID.
+        receipt["verifications"]["default"]["attempts"]["A"]["replayed"] = f"run_{0:032x}"
+        second.write_text(json.dumps(receipt))
+        with pytest.raises(ValueError, match="repeated replay"):
+            qualify.compare(transfer, receipt["transfer_sha256"], [first, second], linux_macos=True)
+    else:
+        assert result.returncode and "Linux x64" in result.stderr
+    with pytest.raises(ValueError, match="Linux x64"):
+        qualify.compare(transfer, receipt["transfer_sha256"], [first], linux_macos=True)
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        "mixed",
+        "runtime",
+        "missing",
+        "duplicate",
+        "seal",
+        "role",
+        "attempt",
+        "other_original",
+        "other_fixture",
+        "duplicate_key",
+        "host",
+        "shell",
+        "blank",
+    ],
+)
+def test_compare_rejects_mixed_or_reused_evidence(linux_receipt, tmp_path, damage):
+    transfer, receipt = linux_receipt
+    expected, checks = receipt["transfer_sha256"], receipt["verifications"]
     first = tmp_path / "first.json"
     first.write_text(json.dumps(receipt))
     assert qualify.compare(transfer, expected, [first]) == [receipt["host"]]
