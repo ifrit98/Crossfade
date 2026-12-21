@@ -81,7 +81,7 @@ Preserve the packet and independent control record before expiry. The producer l
 
 ## Cold consumer run
 
-For private transfers, set `work` to a local folder containing `packet/` and the independently authenticated `control.json`. Run on both target machines. With the workflow route the Linux step has already run.
+For private transfers, set `work` to a local folder containing `packet/` and the independently authenticated `control.json`. On each consumer, confirm that `git rev-parse HEAD` matches the full commit supplied by the producer and that the checkout is clean. The transfer digest covers the files in `transfer/`. The `cross_host.py` program itself comes from the trusted checkout. Run on both target machines. With the workflow route the Linux step has already run.
 
 ```sh
 python3 -m experiments.first_comparison.container.cross_host run \

@@ -4,6 +4,8 @@
 
 For the completed Linux and Mac test see [one Linux transfer on Linux and Apple silicon](LINUX-MACOS.md). It checks for a cold engine and uses `compare --linux-macos` to require the two target architectures. The general procedure below also accepts same-host rehearsals.
 
+**Adding a host to an existing series?** Start at [step 2](#2-run-on-a-separate-consumer) with the verified original `transfer/` and its independently retained digest. For the Linux and Mac series, recover `Cold review é/transfer/` and use `transfer_sha256` from the original `control.json`. Keep both existing receipts for step 3.
+
 ## 1. Prepare once on the producer
 
 Use a clean committed checkout and a [newly verified release](README.md#run-from-the-checkout-root) under `$out`. Use ordinary files and directories. The operator program refuses linked sources. From the checkout root, use a separate temporary location with space for a copy of the image.
@@ -53,7 +55,7 @@ From the parent of the original `transfer/`, use the saved digest and the return
 python3 -I transfer/control/qualify.py compare --expected '<digest>' linux.json windows.json macos.json
 ```
 
-The check matches each receipt to the transfer, revision, archive, image manifest and configuration. It checks both prediction seals, each original role ID and distinct new attempt IDs across receipts. No replay ID may match any of the six originals. The check rejects duplicate JSON fields and incomplete host details. The output lists the reported hosts and shells. A receipt records a test run. It cannot authenticate the machine, prove that two people acted independently or validate the science.
+The check matches each receipt to the transfer, revision, archive, image manifest and configuration. It checks both prediction seals, each original role ID and distinct new attempt IDs across receipts. No replay ID may match any of the six originals. The check rejects duplicate JSON fields and incomplete host details. The output lists the reported hosts and shells. The general command requires at least one receipt and accepts distinct attempts on the same host. Check the target platforms and launcher against your test plan. A receipt records a test run. It cannot authenticate the machine, prove that two people acted independently or validate the science.
 
 ## Evidence needed for a support claim
 

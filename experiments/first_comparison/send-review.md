@@ -72,12 +72,20 @@ The original December 12 packet also includes an offline HTML rendering of the s
 
 ## When the reply arrives
 
-For a completed review, expect `review-record.md`, `default-verification.json` and `adversarial-verification.json` from `review/reply/`. Use your saved copy of the same packet and the separately retained checksums. For a container reply, also compare the runtime details in the notes with the saved `retained/runtime.json`. A new local run will have different run IDs.
+For a completed review, expect `review-record.md`, `default-verification.json` and `adversarial-verification.json` from `review/reply/`. Check the sender’s saved copy of that issuance before using it to look up run IDs. A fresh run produces different IDs.
+
+From the extracted `crossfade-review/` for a ZIP, or `bundles/` in the original container release, run the following on the sender’s machine. On Linux with GNU Coreutils, `sha256sum` also works in place of `shasum -a 256`.
+
+```sh
+shasum -a 256 default/predictions.json adversarial/predictions.json
+```
+
+Match **both** printed lines to the independently retained `retained-sha256.txt` for that delivery. For a container reply, also match the digests to `predictions_sha256` and the runtime details in the notes to the saved `retained/runtime.json`. Stop on any discrepancy and preserve the original files.
 
 | Check | What to do |
 | --- | --- |
 | Identity | Match each returned `prediction_sha256` to the retained digest for that example. For each role (`A`, `B`, `counterexample`), compare `attempts.<role>.original` in the reply with `predictions.<role>.run.run_id` in that example's `predictions.json`. |
-| Completeness | Look for `verified` set to true in both files and six distinct `attempts.<role>.replayed` IDs across the pair. Check that none matches any original ID. A missing file, mismatch or error needs investigation. Preserve the attempt and ask for a fresh replay after resolving the cause. |
+| Completeness | Require `verified` set to true and exactly the three expected roles in each file. The six `attempts.<role>.replayed` IDs must be distinct, each with `run_` followed by 32 lowercase hexadecimal characters. Check that none matches any original ID. A missing file, mismatch or error needs investigation. Preserve the attempt and ask for a fresh replay after resolving the cause. |
 | Interpretation | Compare the unchanged first notes with the later explanation. Record any prior exposure. Separate reproducibility issues, confusing instructions and disagreements about the scientific interpretation. |
 | Reuse | Capture what carried over to B, the rework and clarification, and any observed time. One person's account cannot establish a general productivity gain. |
 
