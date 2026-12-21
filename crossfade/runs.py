@@ -14,6 +14,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -119,10 +120,14 @@ class WorkerLimits(_Strict):
     memory_bytes: int | None = Field(default=None, gt=0)  # address space, as RLIMIT_AS
 
 
+# Git substitutes this value for commit archives only (see .gitattributes).
+_ARCHIVE_REVISION = "$Format:%H$"
+
+
 def _code_rev() -> str:
     root = Path(__file__).resolve().parents[1]
     if not (root / ".git").exists():
-        return "unknown"
+        return _ARCHIVE_REVISION if re.fullmatch(r"[0-9a-f]{40}", _ARCHIVE_REVISION) else "unknown"
     try:
         rev = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],

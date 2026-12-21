@@ -9,6 +9,16 @@ permissions:
   contents: read
 
 jobs:
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare two clean Linux image builds and verify both offline handoffs
+        run: python3 tests/check_container_build.py
+
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
