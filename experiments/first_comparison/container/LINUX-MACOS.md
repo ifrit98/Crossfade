@@ -4,6 +4,19 @@
 
 The target is one Linux x64 producer, a different Linux x64 consumer and an Apple silicon Mac running Linux amd64 containers. Both consumers use a trusted checkout of the producer commit and a local Docker engine. Use Python 3.11+ and a POSIX shell. Allow space for the packet, two copies and the loaded image. Keep workspaces outside Git in Docker-shareable directories. Start from the checkout root.
 
+## Verified run at 520dcbf
+
+The [December 2026 run](https://github.com/ifrit98/Crossfade/actions/runs/50716154095) used a one-time pre-merge trigger with both Linux jobs pinned to [520dcbf](https://github.com/ifrit98/Crossfade/commit/520dcbf543614ec3c7853d9d9ab1211dec55dab6). The producer and consumer had distinct hosted runner IDs. A Mac then consumed the same five files. Both consumers started without either image ID and used the POSIX launcher.
+
+| Consumer | Host Python | Docker Engine | Verified load identity |
+| --- | --- | --- | --- |
+| Ubuntu x64 | 3.12.3 | 28.0.4 | Configuration digest |
+| macOS 15.7.1 arm64 | 3.15.1 | 29.3.1 | OCI manifest digest |
+
+The comparison accepted both receipts for transfer `f679510983198a15cfbaa5b8ddbdd4b2a79e917277f1fb07b43bdb39f8ec132c`. The two consumers produced twelve distinct replay attempts linked to the same six originals. Both passed the blind pause, evaluation, report link, walkthrough and reply preservation checks. The public run covers the Linux jobs. The Mac receipt and comparison are retained privately.
+
+This evidence applies to that release and these environments. Use a fresh series for a different release. Windows and the independent human review remain open.
+
 ## Choose the transfer route
 
 ### Private operator transfer
@@ -28,7 +41,7 @@ Use [the manual workflow](../../../.github/workflows/qualify-linux-macos.yml) **
 
 The producer uploads only the five packet files. A fresh Ubuntu job downloads that packet, receives the control record through a job output and runs the Linux consumer. It uploads only `qualification.json`. Use a successful run with both jobs completed. For a fresh issuance rerun **all** jobs. Keep the run URL, revision, attempt and engine versions.
 
-On the Mac, verify the repository, reviewed commit and workflow run in Actions. Use that exact trusted checkout. Download the matching artifacts and retrieve the control record separately from the verified producer job log. The following commands assume the first attempt. Set `run` to the approved run ID and adjust the artifact suffix for a later full attempt.
+On the Mac, verify the repository, reviewed commit and workflow run in Actions. Use that exact trusted checkout. Download the matching artifacts and retrieve the control record separately from the verified producer job log. The commands below use GitHub CLI and jq for the first attempt of a normal manual dispatch. Set `run` to the approved run ID and adjust the artifact suffix for a later full attempt. The historical pre-merge trigger used a different workflow commit and explicitly pinned both checkouts.
 
 ```sh
 set -eu

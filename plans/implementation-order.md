@@ -20,6 +20,7 @@ The next decision is whether a specific judgment the Signals Engineer makes on o
 | Offline reviewer · [#19](https://github.com/ifrit98/Crossfade/pull/19) | [Replay, pause and evaluate](../experiments/first_comparison/container/REVIEW.md) using PowerShell or a POSIX shell. |
 | Qualification tooling · [#20](https://github.com/ifrit98/Crossfade/pull/20) | [Compare operator receipts](../experiments/first_comparison/container/QUALIFICATION.md) for one unchanged transfer. CI checks two empty image stores on one Linux runner. |
 | Docker Desktop · [#21](https://github.com/ifrit98/Crossfade/pull/21) | Verify the loaded configuration or manifest digest. Both launchers and a cold POSIX run passed on a Mac with a local build. |
+| Cross-host replay · [#22](https://github.com/ifrit98/Crossfade/pull/22) | [One Linux-produced transfer](../experiments/first_comparison/container/LINUX-MACOS.md#verified-run-at-520dcbf) passed on a separate Linux x64 VM and an Apple silicon Mac. |
 
 Both rehearsals use constructed samples and public answer keys. Successful replay checks the software. Independent reproduction by a colleague, useful work saved on B and scientific agreement on authorized observations remain unverified.
 
@@ -39,7 +40,7 @@ The [pre-replay checks](../experiments/first_comparison/rehearsal-checks.md) are
 | Source matching | The HF archives overlap in dates. The example and RMS product times differ. No unique join or independent reference was established. | Obtain the exact sounding and processing lineage from the custodian before matching a reference. |
 | Reference custody | Both fixtures reject swapped target references, declared exposure and broken seals. The [failure rehearsal](../experiments/first_comparison/rehearsal-checks.md#failure-rehearsal) records what to preserve and when to start over. | Confirm actual readers, exposure and release timing with the custodian. |
 
-**Portable replay.** Start with [Linux x64 and Apple silicon macOS](../experiments/first_comparison/container/LINUX-MACOS.md). Transfer one unchanged release from the [Linux producer](../experiments/first_comparison/container/README.md) to both independent consumers. Compare the receipts and record each actual environment before issuing a separate handoff. The two regular CI engines share a host. Defer the full Windows run until a suitable machine is available. Until the target is qualified, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host).
+**Portable replay.** Confirm the recipient's environment and the exact release before issuing a separate staged handoff. Preserve the tested Linux transfer for a later Windows run. A rebuild starts a new series. The two regular CI engines share a host. For an unqualified target, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host) where supported.
 
 Wait for the reply before attributing any time savings. Wait for E0 before selecting records, defining physical thresholds, admitting real data or changing the measurement method.
 
