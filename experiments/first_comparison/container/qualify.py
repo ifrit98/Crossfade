@@ -147,8 +147,9 @@ def check_blind(review: Path, manifest: dict) -> dict:
         "expected the three reply files",
     )
     require(read_json(review / "runtime.json") == manifest, "runtime differs")
+    notes = (reply / "review-record.md").read_text(encoding="utf-8")
     require(
-        manifest["image_id"] in (reply / "review-record.md").read_text(encoding="utf-8"),
+        manifest["image_id"] in notes and manifest["image_digest"] in notes,
         "runtime receipt missing",
     )
     require(not (review / "adversarial/walkthrough.html").exists(), "early walkthrough")

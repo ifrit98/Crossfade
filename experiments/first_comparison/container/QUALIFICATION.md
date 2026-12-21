@@ -23,7 +23,7 @@ Do not copy the producer stores, checkout, human handoff or reviewer notes. Keep
 
 ## 2. Run on a separate consumer
 
-Use an approved machine with a local Linux container engine, Python 3.11+ and the target shell. Start with a fresh engine or confirm that the image ID from `control/retained/runtime.json` is absent with `docker image ls --no-trunc`. Keep the engine version and any setup issues with the qualification record. Do not remove other users’ images.
+Use an approved machine with a local Linux container engine, Python 3.11+ and the target shell. Start with a fresh engine or check `docker image ls --all --no-trunc` before running. Both `image_id` (configuration) and `image_digest` (manifest) from `control/retained/runtime.json` must be absent for a cold run. Docker Desktop may list the untagged image only with `--all`. If either digest is present, record a warm rehearsal or choose another engine. Keep the engine version and any setup issues with the qualification record. Do not remove other users’ images.
 
 Place `packet/` and `control/` side by side in a new `transfer/` directory. Start in its parent. Replace the digest placeholder with the independently received value. The output path must be new and outside the transfer. Use a local folder Docker can share.
 

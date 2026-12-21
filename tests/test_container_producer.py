@@ -182,32 +182,117 @@ def test_wrong_export_is_refused_before_loading_even_if_image_is_cached(
     tmp_path, monkeypatch, damage
 ):
     archive, metadata = image_archive(tmp_path, damage)
-    monkeypatch.setattr(produce.subprocess, "run", Mock(side_effect=AssertionError))
+    monkeypatch.setattr(host, "local_docker", Mock(side_effect=AssertionError))
     with pytest.raises(ValueError, match="differs|disagree|missing|invalid|duplicate"):
         host.load_image(archive, metadata)
 
 
-@pytest.mark.parametrize("field", ["Id", "Architecture", "Os", "revision"])
-def test_rejects_wrong_loaded_image(monkeypatch, tmp_path, field):
-    monkeypatch.setattr(host, "verify_archive", Mock())
-    monkeypatch.setattr(host, "local_docker", Mock(return_value=["docker"]))
-    image_id = "sha256:" + "a" * 64
-    build = {"image_id": image_id, "image_digest": "sha256:" + "b" * 64, "revision": "c" * 40}
-    label = "org.opencontainers.image.revision"
+def inspected_image(build, key):
     image = {
-        "Id": image_id,
+        "Id": build[key],
         "Architecture": "amd64",
         "Os": "linux",
-        "Config": {"Labels": {label: build["revision"]}},
+        "Config": {"Labels": {"org.opencontainers.image.revision": build["revision"]}},
     }
+    if key == "image_digest":
+        image["Descriptor"] = {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": build[key],
+        }
+    return image
+
+
+def simulate_docker(monkeypatch, loaded, image):
+    """Only the local Docker CLI is simulated. Use a real tar and build metadata."""
+    docker = ["docker", "--host", "unix:///local.sock"]
+    switched = ["docker", "--host", "unix:///other.sock"]
+
+    def output(cmd, **kwargs):
+        if cmd[:5] == [*docker, "image", "load"]:
+            return loaded
+        assert cmd[:5] == [*docker, "image", "inspect"]
+        assert cmd[5:] == [loaded.removeprefix("Loaded image ID: ").strip()]
+        return json.dumps([image])
+
+    monkeypatch.setattr(host, "local_docker", Mock(side_effect=[docker, switched, switched]))
+    monkeypatch.setattr(host.subprocess, "check_output", output)
+    commands = Mock()
+    monkeypatch.setattr(host.subprocess, "run", commands)
+    return commands
+
+
+@pytest.mark.parametrize("key", ["image_id", "image_digest"])
+def test_producer_runs_both_stages_with_the_verified_loaded_id(tmp_path, monkeypatch, capsys, key):
+    archive, build = image_archive(tmp_path, None)
+    build["revision"] = "c" * 40
+    ref = build[key]
+
+    def build_image(directory, revision, evaluation):
+        archive.rename(directory / "image.tar")
+        return build.copy()
+
+    monkeypatch.setattr(produce, "output", Mock(side_effect=[build["revision"], ""]))
+    monkeypatch.setattr(produce, "build_image", build_image)
+    monkeypatch.setattr(produce, "committed", Mock(return_value=b""))
+    commands = simulate_docker(
+        monkeypatch, f"Loaded image ID: {ref}\n", inspected_image(build, key)
+    )
+    produce.produce(tmp_path / "release")
+    assert ref in capsys.readouterr().out
+    calls = [call.args[0] for call in commands.call_args_list]
+    assert [cmd[-2] for cmd in calls] == ["produce", "verify"]
+    for cmd in calls:
+        assert cmd[:4] == ["docker", "--host", "unix:///local.sock", "run"]
+        assert cmd[-4] == ref
+        assert json.loads(cmd[-1]) == build
+
+
+@pytest.mark.parametrize("bad", ["unrelated", "tag", "multiple", "empty"])
+def test_refuse_unexpected_load_even_with_a_matching_cached_image(tmp_path, monkeypatch, bad):
+    archive, build = image_archive(tmp_path, None)
+    build["revision"] = "c" * 40
+    lines = {
+        "unrelated": "Loaded image ID: sha256:" + "0" * 64,
+        "tag": "Loaded image: example:latest",
+        "multiple": "\n".join(f"Loaded image ID: {build[k]}" for k in ("image_id", "image_digest")),
+        "empty": "",
+    }
+    simulate_docker(monkeypatch, lines[bad], inspected_image(build, "image_id"))
+    with pytest.raises(ValueError, match="loaded image"):
+        host.load_image(archive, build)
+
+
+@pytest.mark.parametrize("key", ["image_id", "image_digest"])
+@pytest.mark.parametrize("field", ["Id", "Architecture", "Os", "revision", "digest", "index"])
+def test_rejects_wrong_loaded_image(monkeypatch, tmp_path, key, field):
+    archive, build = image_archive(tmp_path, None)
+    build["revision"] = "c" * 40
+    image = inspected_image(build, key)
     if field == "revision":
-        image["Config"]["Labels"][label] = "other"
+        image["Config"]["Labels"]["org.opencontainers.image.revision"] = "other"
+    elif field in ("digest", "index"):
+        image["Descriptor"] = inspected_image(build, "image_digest")["Descriptor"]
+        if field == "digest":
+            image["Descriptor"]["digest"] = build["image_id"]
+        else:
+            image["Descriptor"]["mediaType"] = "application/vnd.oci.image.index.v1+json"
+    elif field == "Id":
+        image["Id"] = build["image_digest" if key == "image_id" else "image_id"]
     else:
         image[field] = "other"
-    monkeypatch.setattr(produce.subprocess, "run", Mock())
-    monkeypatch.setattr(host.subprocess, "check_output", Mock(return_value=json.dumps([image])))
+    simulate_docker(monkeypatch, f"Loaded image ID: {build[key]}\n", image)
     with pytest.raises(ValueError, match="loaded image"):
-        host.load_image(tmp_path / "image.tar", build)
+        host.load_image(archive, build)
+
+
+def test_manifest_id_requires_a_descriptor(tmp_path, monkeypatch):
+    archive, build = image_archive(tmp_path, None)
+    build["revision"] = "c" * 40
+    image = inspected_image(build, "image_digest")
+    del image["Descriptor"]
+    simulate_docker(monkeypatch, f"Loaded image ID: {build['image_digest']}\n", image)
+    with pytest.raises(ValueError, match="loaded image"):
+        host.load_image(archive, build)
 
 
 @pytest.mark.parametrize("field", ["revision", "uv_lock_sha256", "platform", "machine", "python"])
