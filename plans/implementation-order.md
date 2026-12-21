@@ -1,6 +1,6 @@
 # Crossfade implementation order
 
-**December 12, 2026 · [Original roadmap](https://github.com/ifrit98/Crossfade/pull/13) · [Source pinned in the December 12 reviewer packet](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
+**December 20, 2026 · [Current handoff](../HANDOFF.md) · [Original roadmap](https://github.com/ifrit98/Crossfade/pull/13) · [Source pinned in the December 12 reviewer packet](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
 
 The next decision is whether a specific judgment the Signals Engineer makes on one record can be reused on a second. Water acoustics, HF sounding and RMS delay spread are candidates. The pair, interpretation, limits and references remain open.
 
@@ -15,6 +15,10 @@ The next decision is whether a specific judgment the Signals Engineer makes on o
 | Source assessment · [#14](https://github.com/ifrit98/Crossfade/pull/14) | Trace the [candidate measurements](../experiments/first_comparison/source-plan.md) to their public descriptions and identify what the engineer and custodian still need to establish. |
 | Reviewer packet · [#15](https://github.com/ifrit98/Crossfade/pull/15) | Follow the [staged replay](../experiments/first_comparison/reviewer/README.md) through the pause for first impressions and the three-file reply. |
 | Arithmetic and reference checks · [#16](https://github.com/ifrit98/Crossfade/pull/16) | [Reproduce the checks](../experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks) for both examples, including a swapped reference and a broken seal. |
+| Handoff guidance · [#17](https://github.com/ifrit98/Crossfade/pull/17) | Follow the [sender checklist](../experiments/first_comparison/send-review.md) for packet identity, release order and reply checks. |
+| Fixed Linux runtime · [#18](https://github.com/ifrit98/Crossfade/pull/18) | [Build the image and seal both examples](../experiments/first_comparison/container/README.md) with separate runtime evidence. |
+| Offline reviewer · [#19](https://github.com/ifrit98/Crossfade/pull/19) | [Replay, pause and evaluate](../experiments/first_comparison/container/REVIEW.md) using PowerShell or a POSIX shell. |
+| Qualification tooling · [#20](https://github.com/ifrit98/Crossfade/pull/20) | [Compare operator receipts](../experiments/first_comparison/container/QUALIFICATION.md) for one unchanged transfer. CI checks two empty image stores on one Linux runner. |
 
 Both rehearsals use constructed samples and public answer keys. Successful replay checks the software. Independent reproduction by a colleague, useful work saved on B and scientific agreement on authorized observations remain unverified.
 
