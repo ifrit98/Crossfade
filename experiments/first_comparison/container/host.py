@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 from pathlib import Path
+from typing import NamedTuple
 
 PLATFORM = "linux/amd64"
 EXAMPLES = ("default", "adversarial")
@@ -79,27 +80,51 @@ def local_docker() -> list[str]:
     return ["docker", "--host", endpoint]
 
 
-def load_image(archive: Path, manifest: dict) -> None:
+class LoadedImage(NamedTuple):
+    docker: list[str]
+    reference: str
+    build: dict
+
+
+def load_image(archive: Path, manifest: dict) -> LoadedImage:
     verify_archive(archive, manifest)
     docker = local_docker()
-    subprocess.run([*docker, "image", "load", "--input", archive], check=True)
-    (image,) = json.loads(
-        subprocess.check_output([*docker, "image", "inspect", manifest["image_id"]])
-    )
+    # The untagged export loads by config ID on classic Docker and by manifest
+    # digest on Desktop. Probing the cache for either could select a stale image.
+    loaded = subprocess.check_output([*docker, "image", "load", "--input", archive], text=True)
+    match = re.fullmatch(r"Loaded image ID: (sha256:[0-9a-f]{64})", loaded.strip())
+    if not match or match[1] not in (manifest["image_id"], manifest["image_digest"]):
+        raise ValueError("expected one untagged loaded image matching the verified archive")
+    reference = match[1]
+    (image,) = json.loads(subprocess.check_output([*docker, "image", "inspect", reference]))
+    descriptor = image.get("Descriptor")
+    if reference == manifest["image_digest"] or descriptor is not None:
+        if (
+            not isinstance(descriptor, dict)
+            or descriptor.get("digest") != manifest["image_digest"]
+            or descriptor.get("mediaType") != "application/vnd.oci.image.manifest.v1+json"
+        ):
+            raise ValueError("loaded image descriptor does not match the verified manifest")
     if (
-        image["Id"] != manifest["image_id"]
+        image["Id"] != reference
         or f"{image['Os']}/{image['Architecture']}" != PLATFORM
         or image["Config"]["Labels"]["org.opencontainers.image.revision"] != manifest["revision"]
     ):
         raise ValueError("loaded image does not match build metadata")
+    print(f"Verified Docker image {reference}", flush=True)
+    return LoadedImage(docker, reference, manifest)
 
 
 def run_container(
-    build: dict, module: str, stage: str, inputs: dict[str, Path], output: tuple[str, Path] | None
+    image: LoadedImage,
+    module: str,
+    stage: str,
+    inputs: dict[str, Path],
+    output: tuple[str, Path] | None,
 ) -> None:
     # Docker Desktop maps bind permissions. Keep the image's non-root user on Windows.
     args = [
-        *local_docker(),
+        *image.docker,
         "run",
         "--rm",
         "--pull=never",
@@ -123,10 +148,10 @@ def run_container(
     subprocess.run(
         [
             *args,
-            build["image_id"],
+            image.reference,
             f"experiments.first_comparison.container.{module}",
             stage,
-            json.dumps(build),
+            json.dumps(image.build),
         ],
         check=True,
     )
@@ -188,10 +213,10 @@ def review(root: Path, stage: str) -> None:
         if any(path.is_symlink() for path in folder.rglob("*")):
             raise ValueError(f"unexpected symbolic link in {folder.name}")
     build = checked_manifest(retained)
-    load_image(packet / "image.tar", build)
+    image = load_image(packet / "image.tar", build)
     if stage == "replay":
         review.mkdir()
-    run_container(build, "review", stage, inputs, ("/work/review", review))
+    run_container(image, "review", stage, inputs, ("/work/review", review))
 
 
 if __name__ == "__main__":

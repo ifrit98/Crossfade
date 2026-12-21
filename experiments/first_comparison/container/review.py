@@ -37,8 +37,8 @@ def replay(work: Path, build: dict) -> None:
         f"\n## Verified replay runtime\n\n"
         f"- Platform `{build['platform']}`, CPython `{run.software()['python']}`\n"
         f"- Source `{build['revision']}`\n"
-        f"- Image `{build['image_digest']}`\n"
-        f"- Loaded ID `{build['image_id']}`\n"
+        f"- Image manifest digest `{build['image_digest']}`\n"
+        f"- Image configuration digest `{build['image_id']}`\n"
     )
     write_new(reply / "review-record.md", template + receipt)
     for name, digest in seals.items():

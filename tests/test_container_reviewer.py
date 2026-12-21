@@ -10,7 +10,7 @@ import pytest
 
 from crossfade import runs
 from experiments.first_comparison import run
-from experiments.first_comparison.container import host, review, seal
+from experiments.first_comparison.container import host, qualify, review, seal
 
 HERE = Path(host.__file__).parent
 
@@ -43,23 +43,23 @@ def packet(tmp_path):
 
 
 @pytest.mark.parametrize("stage", ["replay", "evaluate"])
-def test_only_evaluation_mounts_keys_and_only_review_is_writable(packet, monkeypatch, stage):
+@pytest.mark.parametrize("key", ["image_id", "image_digest"])
+def test_only_evaluation_mounts_keys_and_only_review_is_writable(packet, monkeypatch, stage, key):
     if stage == "evaluate":
         (packet / "review").mkdir()
         shutil.copyfile(packet / "retained/runtime.json", packet / "review/runtime.json")
     (packet / "evaluation").mkdir()
-    load = Mock()
+    build = host.checked_manifest(packet / "retained")
+    load = Mock(return_value=host.LoadedImage(["docker"], build[key], build))
     command = Mock()
     monkeypatch.setattr(host, "load_image", load)
-    monkeypatch.setattr(host, "local_docker", Mock(return_value=["docker"]))
     monkeypatch.setattr(host.subprocess, "run", command)
-    build = host.checked_manifest(packet / "retained")
     host.review(packet, stage)
     load.assert_called_once_with(packet / "packet/image.tar", build)
     args = command.call_args.args[0]
     assert command.call_args.kwargs["check"]
     assert args[-4:-1] == [
-        build["image_id"],
+        build[key],
         "experiments.first_comparison.container.review",
         stage,
     ]
@@ -214,11 +214,23 @@ def staged(tmp_path, completed, monkeypatch):
     return tmp_path, build
 
 
+@pytest.mark.parametrize("key", ["image_id", "image_digest"])
+def test_qualification_requires_both_image_digests_in_the_reply(staged, key):
+    work, _ = staged
+    root = work / "review"
+    manifest = qualify.read_json(work / "retained/runtime.json")
+    notes = root / "reply/review-record.md"
+    notes.write_text(notes.read_text().replace(manifest[key], ""))
+    with pytest.raises(ValueError, match="runtime receipt"):
+        qualify.check_blind(root, manifest)
+
+
 def test_resume_with_saved_evidence_and_preserve_first_reading(staged):
     work, build = staged
     root = work / "review"
     notes = root / "reply/review-record.md"
     assert build["image_id"] in notes.read_text() and build["revision"] in notes.read_text()
+    assert build["image_digest"] in notes.read_text()
     for name in seal.CASES:
         assert not (root / name / "comparison.md").exists()
         assert "No evaluation file supplied" in (root / name / "blind.md").read_text()

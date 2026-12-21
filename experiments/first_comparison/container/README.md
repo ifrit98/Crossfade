@@ -19,7 +19,7 @@ The [Dockerfile](Dockerfile) pins Linux amd64 images for CPython 3.14.3 and uv 0
 
 | Location under `$out` | Purpose |
 | --- | --- |
-| `image.tar` | Docker image archive. The script loads it locally and runs the inspected image ID. There is no registry push. |
+| `image.tar` | Docker image archive. The script loads it locally and runs the verified digest. There is no registry push. |
 | `bundles/default/` and `bundles/adversarial/` | Each directory holds only `predictions.json` and `predictions.sha256`. |
 | `retained/runtime.json` | Independent record of the image, source, software and original prediction digests. Keep this under producer control. |
 | `retained/retained-sha256.txt` | Separate prediction checksums relative to `bundles/`. Keep the original list alongside the manifest. |
@@ -62,17 +62,21 @@ The schema is specific to this comparison. The [run and record contracts](../../
 | `schema_version`, `platform` | Integer `1` and `linux/amd64`. The guest must report Linux, x86_64 and the pinned CPython version. |
 | `revision`, `uv_lock_sha256` | Full Git commit and SHA-256 of that commit’s lockfile bytes. Each run also records the W0 hash of its resolved environment. |
 | `image_digest` | BuildKit’s exported image manifest digest, including its `sha256:` prefix. |
-| `image_id` | The image configuration digest, with prefix. Docker must load this exact ID with the expected platform and revision label. |
+| `image_id` | The image configuration digest, with prefix. This value stays the same on engines that address the image by its manifest digest. |
 | `image_archive_sha256` | SHA-256 of the delivered tar bytes. Repacking can change this value even when the image itself is identical. |
 | `software` | The [existing runtime inventory](../run.py#L76) including Python, the active dependency versions and the computation source hashes. |
 | `predictions_sha256` | The original SHA-256 of each prediction file keyed by `default` and `adversarial`. Timestamps and new run IDs make each issuance distinct. |
 
-Before loading the archive, both producer and reviewer check the tar checksum and verify the image manifest, configuration and ordered layer bytes against their digests. The OCI and Docker indexes must describe the same image. Inspecting a cached image alone cannot establish what was exported. Each checks the loaded image ID, revision and platform before execution.
+Before loading the archive, both producer and reviewer check the tar checksum and verify the image manifest, configuration and ordered layer bytes against their digests. The OCI and Docker indexes must describe the same image.
+
+The untagged export must load as one `Loaded image ID: sha256:…` line. Classic Docker can report the configuration digest. Docker Desktop with the containerd image store can report the manifest digest. For a manifest ID the inspected descriptor must identify that exact single-platform OCI image manifest. If the engine also supplies a descriptor for a configuration ID, the same check applies.
+
+The helper inspects the reported ID and checks the platform and source revision. It runs that ID on the same local engine with pulls disabled. A tag, multiple IDs, a different digest or a conflicting descriptor stops the run, even if another copy is cached. Preserve the first error and engine version. Never substitute a tag or edit the retained digests.
 
 ## Verification and troubleshooting
 
 The [sealer](seal.py) runs twice in separate network-disabled containers. First it writes the producer stores, seals and manifest. The second container gets only read-only bundles and retained files plus the host’s build metadata. It checks both bundles before replaying the six roles in temporary stores with the [exact verifier](../reproduce.py). No answer key or evaluated report participates. A failed check stops publication. Preserve the terminal error and use a fresh directory after resolving the cause.
 
-Run `python3 tests/check_container_build.py` on the producer host with `sh` and `pwsh` for a local rehearsal on your existing engine. It uses two independent builders and compares the image manifest digest, image ID, revision, lockfile digest and runtime inventory. Each archive and prediction file is checked against its own retained digest. The test compares the two sets of predictions, excluding only run IDs and start and finish times. Both shells consume copies of the first release. [Linux CI](../../../.github/workflows/ci.yml) additionally starts an empty engine for each shell and compares the receipts.
+Run `python3 tests/check_container_build.py` on the producer host with `sh` and `pwsh` for a local rehearsal on your existing engine. It uses two independent builders and compares the manifest and configuration digests, revision, lockfile digest and runtime inventory. Each archive and prediction file is checked against its own retained digest. The test compares the two sets of predictions, excluding only run IDs and start and finish times. Both shells consume copies of the first release. [Linux CI](../../../.github/workflows/ci.yml) additionally starts an empty engine for each shell and compares the receipts.
 
 When upgrading Python, uv or BuildKit, confirm the replacement manifest digests and align the pins with [the locked setup](../../../README.md#running-the-w0-workbench). Repeat both builds and keep earlier materials with their original evidence.

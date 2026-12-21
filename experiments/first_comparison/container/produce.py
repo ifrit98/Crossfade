@@ -134,12 +134,12 @@ def build_image(directory: Path, revision: str, evaluation: dict[str, bytes]) ->
     return manifest
 
 
-def run_stage(build: dict, directory: Path, stage: str) -> None:
+def run_stage(image: host.LoadedImage, directory: Path, stage: str) -> None:
     if stage == "verify":
         inputs = {f"/work/{name}": directory / name for name in ("bundles", "retained")}
-        host.run_container(build, "seal", stage, inputs, None)
+        host.run_container(image, "seal", stage, inputs, None)
     else:
-        host.run_container(build, "seal", stage, {}, ("/work", directory))
+        host.run_container(image, "seal", stage, {}, ("/work", directory))
 
 
 def produce(destination: Path) -> None:
@@ -158,11 +158,11 @@ def produce(destination: Path) -> None:
             for name in ("synthetic.yaml", "adversarial.yaml")
         }
         manifest = build_image(build, revision, evaluation)
-        host.load_image(build / "image.tar", manifest)
+        image = host.load_image(build / "image.tar", manifest)
         release = build / "release"
         release.mkdir()
-        run_stage(manifest, release, "produce")
-        run_stage(manifest, release, "verify")
+        run_stage(image, release, "produce")
+        run_stage(image, release, "verify")
         # Neither the builder nor the replay workers receive the reference bytes.
         (release / "evaluation").mkdir()
         for name, data in evaluation.items():

@@ -66,8 +66,11 @@ jobs:
               test -z "$images"
               python3 -I transfer/control/qualify.py run "$shell review é" \
                 --expected "$expected" --shell "$shell"
-              image_id=$(jq -r .image_id "$shell review é/qualification.json")
-              docker image inspect "$image_id" --format '{{.Id}}' | grep -Fx "$image_id"
+              # The initially empty store must now have exactly one verified image.
+              loaded=$(docker image ls -aq --no-trunc)
+              jq -e --arg id "$loaded" '.image_id == $id or .image_digest == $id' \
+                "$shell review é/qualification.json" >/dev/null
+              docker image inspect "$loaded" --format '{{.Id}}' | grep -Fx "$loaded"
             )
           done
           python3 -I transfer/control/qualify.py compare --expected "$expected" \
