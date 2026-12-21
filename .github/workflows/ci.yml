@@ -9,6 +9,29 @@ permissions:
   contents: read
 
 jobs:
+  windows-launcher:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check PowerShell paths and error propagation before Docker
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "review é"
+          $tools = New-Item -ItemType Directory -Path "$root/launchers" -Force
+          Copy-Item experiments/first_comparison/container/host.py $tools
+          Copy-Item experiments/first_comparison/container/review.ps1 $tools
+          $launcher = Join-Path $tools "review.ps1"
+          & $launcher --help
+          if ($LASTEXITCODE -ne 0) { throw "Launcher setup failed" }
+          $result = & $launcher evaluate 2>&1
+          if ($LASTEXITCODE -eq 0 -or "$result" -notmatch "complete replay first") {
+            throw "Expected a missing replay error. Got $result"
+          }
+          exit 0
+
   container:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -16,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compare two clean Linux image builds and verify both offline handoffs
+      - name: Compare two Linux builds and rehearse offline review with sh and PowerShell
         run: python3 tests/check_container_build.py
 
   verify:

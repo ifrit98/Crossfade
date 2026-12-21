@@ -1,6 +1,6 @@
 # Produce the synthetic comparison in a fixed Linux image
 
-For the experiment lead. This step builds the runtime, generates both examples and checks that the same image can replay them with the network disabled. It leaves the [existing reviewer handoff](../send-review.md) intact. Keep using that handoff for a matching machine until the new launchers and cross-host checks are ready.
+For the experiment lead. This step builds the runtime, generates both examples and checks that the same image can replay them with the network disabled. The [container reviewer guide](REVIEW.md) covers the next two commands. Keep the [matching-host handoff](../send-review.md) in use until the container packet has passed on the intended machine.
 
 ## Run from the checkout root
 
@@ -24,8 +24,34 @@ The [Dockerfile](Dockerfile) pins Linux amd64 images for CPython 3.14.3 and uv 0
 | `retained/runtime.json` | Independent record of the image, source, software and original prediction digests. Keep this under producer control. |
 | `retained/retained-sha256.txt` | Separate prediction checksums relative to `bundles/`. Keep the original list alongside the manifest. |
 | `producer/default/` and `producer/adversarial/` | Local execution stores with source records, tasks and original runs. Keep these private. |
+| `launchers/` | Guide, shared Python helper and PowerShell and POSIX entry points from the build commit. Supply these through a trusted route. |
+| `evaluation/` | Public arithmetic keys exported from that commit after the producer checks. Hold these until first impressions are saved. Only their hashes enter the build. |
 
-Do not send the entire output folder. These are producer artifacts for an engineering rehearsal. Delivery and evaluation will use a separate workflow.
+## Rehearse as a separate reviewer
+
+Keep the original release private. Use a fresh output from this revision. Earlier images lack the reviewer entry point and pinned evaluation hashes. To rehearse locally, copy the pieces into a separate workspace, leaving the producer stores and keys behind.
+
+```sh
+consumer="$(mktemp -d)"
+mkdir "$consumer/packet"
+cp "$out/image.tar" "$consumer/packet/"
+cp -R "$out/bundles" "$consumer/packet/"
+cp -R "$out/launchers" "$out/retained" "$consumer/"
+sh "$consumer/launchers/review.sh" replay
+```
+
+Follow the pause in the [reviewer guide](REVIEW.md). After recording the first reading, copy the keys and resume.
+
+```sh
+cp -R "$out/evaluation" "$consumer/"
+sh "$consumer/launchers/review.sh" evaluate
+```
+
+For an independent rehearsal, transfer only `packet/` through the file channel. Supply exact copies of `retained/` and `launchers/` through an independently trusted channel. The manifest is unsigned. A copy from the packet cannot establish its authenticity. Send `evaluation/` separately after the pause. These synthetic keys are public and the image includes illustration code. Record prior exposure. Real references require independent custody.
+
+The [host helper](host.py) uses Python 3.11+ without extra packages and the local Docker CLI. It checks the archive and loaded image on each invocation. The [reviewer](review.py) checks the guest, source, task, fixtures and independent seals before attempting either replay. It writes linked stores, blind reports and reply files to the only writable host mount, then saves the runtime manifest as the completion record. Evaluation mounts the committed keys read-only in a new process. It rechecks both saved evidence trails and the key hashes before writing comparisons. Neither command overwrites completed work.
+
+Check the three-file reply against the [original IDs and digests](../send-review.md#when-the-reply-arrives). Also compare the runtime section in the notes with the saved manifest. Keep private replies outside Git.
 
 ## Runtime manifest v1
 
@@ -41,12 +67,12 @@ The schema is specific to this comparison. The [run and record contracts](../../
 | `software` | The [existing runtime inventory](../run.py#L76) including Python, the active dependency versions and the computation source hashes. |
 | `predictions_sha256` | The original SHA-256 of each prediction file keyed by `default` and `adversarial`. Timestamps and new run IDs make each issuance distinct. |
 
-Protect the manifest independently. It is unsigned. Before loading the archive, the producer checks the tar checksum and verifies the image manifest, configuration and ordered layer bytes against their digests. The OCI and Docker indexes must describe the same image. Inspecting a cached image alone cannot establish what was exported. A later consumer must repeat the archive checks against a trusted copy of this record, then check the loaded image ID, revision and platform before executing.
+Before loading the archive, both producer and reviewer check the tar checksum and verify the image manifest, configuration and ordered layer bytes against their digests. The OCI and Docker indexes must describe the same image. Inspecting a cached image alone cannot establish what was exported. Each checks the loaded image ID, revision and platform before execution.
 
 ## Verification and troubleshooting
 
 The [sealer](seal.py) runs twice in separate network-disabled containers. First it writes the producer stores, seals and manifest. The second container gets only read-only bundles and retained files plus the host’s build metadata. It checks both bundles before replaying the six roles in temporary stores with the [exact verifier](../reproduce.py). No answer key or evaluated report participates. A failed check stops publication. Preserve the terminal error and use a fresh directory after resolving the cause.
 
-Run `python3 tests/check_container_build.py` on the producer host to repeat the [Linux CI check](../../../.github/workflows/ci.yml). It uses two independent builders and compares the image manifest digest, image ID, revision, lockfile digest and runtime inventory. Each archive and prediction file is checked against its own retained digest. The test also compares the two sets of predictions, excluding only run IDs and start and finish times. It does not qualify another host OS or verify the colleague’s experience.
+Run `python3 tests/check_container_build.py` on the producer host with `sh` and `pwsh` to repeat the [Linux CI check](../../../.github/workflows/ci.yml). It uses two independent builders and compares the image manifest digest, image ID, revision, lockfile digest and runtime inventory. Each archive and prediction file is checked against its own retained digest. The test also compares the two sets of predictions, excluding only run IDs and start and finish times. Both shells then consume copies of the first release on that Linux runner. Check Windows Linux containers and Apple silicon emulation separately before claiming host support.
 
 When upgrading Python, uv or BuildKit, confirm the replacement manifest digests and align the pins with [the locked setup](../../../README.md#running-the-w0-workbench). Repeat both builds and keep earlier materials with their original evidence.
