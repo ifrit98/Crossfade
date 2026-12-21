@@ -37,32 +37,51 @@ Give both operators the same five files under `transfer/packet/` using the appro
 
 ### Optional public synthetic workflow
 
-Use [the manual workflow](../../../.github/workflows/qualify-linux-macos.yml) **only with approval for public distribution**. Ordinary pushes and PRs publish nothing. Once the workflow is on the default branch, select a reviewed revision in Actions and explicitly enable `publish`. The packet and Linux receipt are [downloadable by repository readers](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) for one day. The synthetic control record and hashes remain in the run logs under the repository's log retention policy. Never use this route for human replies, private data or private keys.
+Use [the manual workflow](../../../.github/workflows/qualify-linux-macos.yml) **only with approval for public distribution**. Ordinary pushes and PRs publish nothing. Select a reviewed revision in Actions and explicitly enable `publish`. The packet and Linux receipt are [downloadable by repository readers](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) for one day. The synthetic control record and hashes remain in the run logs under the repository's log retention policy. Never use this route for human replies, private data or private keys.
 
 The producer uploads only the five packet files. A fresh Ubuntu job downloads that packet, receives the control record through a job output and runs the Linux consumer. It uploads only `qualification.json`. Use a successful run with both jobs completed. For a fresh issuance rerun **all** jobs. Keep the run URL, revision, attempt and engine versions.
 
-On the Mac, verify the repository, reviewed commit and workflow run in Actions. Use that exact trusted checkout. Download the matching artifacts and retrieve the control record separately from the verified producer job log. The commands below use GitHub CLI and jq for the first attempt of a normal manual dispatch. Set `run` to the approved run ID and adjust the artifact suffix for a later full attempt. The historical pre-merge trigger used a different workflow commit and explicitly pinned both checkouts.
+On the Mac, verify the repository, reviewed commit and workflow run in Actions. Use that exact trusted checkout. Download the matching artifacts and retrieve the control record separately from the verified producer job log. The commands below use GitHub CLI and jq for a normal manual dispatch. Set `run` to the approved run ID. Work in a fresh POSIX shell from the trusted checkout. The commands use the attempt number from the completed run. The historical pre-merge trigger used a different workflow commit and explicitly pinned both checkouts.
 
 ```sh
 set -eu
 repo=ifrit98/Crossfade
 work="$(mktemp -d)"
-gh run view "$run" -R "$repo" --json headSha,conclusion,jobs > "$work/run.json"
+gh run view "$run" -R "$repo" --json headSha,conclusion,jobs,attempt > "$work/run.json"
 test "$(jq -r .headSha "$work/run.json")" = "$(git rev-parse HEAD)"
 jq -e '.conclusion == "success" and ([.jobs[] | select(.conclusion == "success") | .name] | sort) == ["linux-consumer","producer"]' "$work/run.json" >/dev/null
+attempt=$(jq -er '.attempt' "$work/run.json")
+consumer=$(jq -r '.jobs[] | select(.name == "linux-consumer") | .databaseId' "$work/run.json")
 producer=$(jq -r '.jobs[] | select(.name == "producer") | .databaseId' "$work/run.json")
 gh run view -R "$repo" --job "$producer" --log > "$work/producer.log"
 sed -n 's/^.*CF_CONTROL=\({.*}\)$/\1/p' "$work/producer.log" > "$work/control.json"
 test "$(wc -l < "$work/control.json")" -eq 1
-gh run download "$run" -R "$repo" -n synthetic-packet-1 -D "$work/packet"
-gh run download "$run" -R "$repo" -n linux-receipt-1 -D "$work/linux"
+gh run download "$run" -R "$repo" -n "synthetic-packet-$attempt" -D "$work/packet"
+gh run download "$run" -R "$repo" -n "linux-receipt-$attempt" -D "$work/linux"
+gh run view -R "$repo" --job "$consumer" --log > "$work/linux.log"
 ```
 
-Compare the Linux receipt SHA-256 with the Linux consumer log before using it. Preserve the packet and independent control record before expiry. The producer log and trusted checkout supply the control files separately from the packet. This still depends on trusting the repository and authenticated workflow. No signature authenticates the operator.
+Check the Linux receipt against the digest printed by the consumer’s `sha256sum` step. Require exactly one matching log entry. Stop on any error.
+
+```sh
+python3 - "$work" <<'PY'
+import hashlib, re, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+log = (root / "linux.log").read_text()
+entries = re.findall(r" ([0-9a-f]{64})  /[^\n]*/Linux review é/consumer/qualification\.json$", log, re.M)
+digest = hashlib.sha256((root / "linux/qualification.json").read_bytes()).hexdigest()
+if entries != [digest]:
+    raise SystemExit("Missing, ambiguous or mismatched Linux receipt digest")
+print("Verified Linux receipt", digest)
+PY
+```
+
+Preserve the packet and independent control record before expiry. The producer log and trusted checkout supply the control files separately from the packet. This still depends on trusting the repository and authenticated workflow. No signature authenticates the operator.
 
 ## Cold consumer run
 
-For private transfers, set `work` to a local folder containing `packet/` and the independently authenticated `control.json`. Run on both target machines. With the workflow route the Linux step has already run.
+For private transfers, set `work` to a local folder containing `packet/` and the independently authenticated `control.json`. On each consumer, confirm that `git rev-parse HEAD` matches the full commit supplied by the producer and that the checkout is clean. The transfer digest covers the files in `transfer/`. The `cross_host.py` program itself comes from the trusted checkout. Run on both target machines. With the workflow route the Linux step has already run.
 
 ```sh
 python3 -m experiments.first_comparison.container.cross_host run \

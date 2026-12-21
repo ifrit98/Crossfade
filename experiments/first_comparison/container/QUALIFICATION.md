@@ -2,7 +2,9 @@
 
 **For test operators only.** This procedure runs both stages and opens the synthetic answer keys automatically. Keep it away from the Signals Engineer’s independent review. The [reviewer guide](REVIEW.md) preserves the human pause.
 
-For the current milestone use [one Linux transfer on Linux and Apple silicon](LINUX-MACOS.md). It checks for a cold engine and uses `compare --linux-macos` to require the two target architectures. The general procedure below also accepts same-host rehearsals.
+For the completed Linux and Mac test see [one Linux transfer on Linux and Apple silicon](LINUX-MACOS.md). It checks for a cold engine and uses `compare --linux-macos` to require the two target architectures. The general procedure below also accepts same-host rehearsals.
+
+**Adding a host to an existing series?** Start at [step 2](#2-run-on-a-separate-consumer) with the verified original `transfer/` and its independently retained digest. For the Linux and Mac series, recover `Cold review é/transfer/` and use `transfer_sha256` from the original `control.json`. Keep both existing receipts for step 3.
 
 ## 1. Prepare once on the producer
 
@@ -53,14 +55,14 @@ From the parent of the original `transfer/`, use the saved digest and the return
 python3 -I transfer/control/qualify.py compare --expected '<digest>' linux.json windows.json macos.json
 ```
 
-The check matches each receipt to the transfer, revision, archive, image manifest and configuration. It checks both prediction seals, each original role ID and distinct new attempt IDs across receipts. No replay ID may match any of the six originals. The check rejects duplicate JSON fields and incomplete host details. The output lists the reported hosts and shells. A receipt records a test run. It cannot authenticate the machine, prove that two people acted independently or validate the science.
+The check matches each receipt to the transfer, revision, archive, image manifest and configuration. It checks both prediction seals, each original role ID and distinct new attempt IDs across receipts. No replay ID may match any of the six originals. The check rejects duplicate JSON fields and incomplete host details. The output lists the reported hosts and shells. The general command requires at least one receipt and accepts distinct attempts on the same host. Check the target platforms and launcher against your test plan. A receipt records a test run. It cannot authenticate the machine, prove that two people acted independently or validate the science.
 
 ## Evidence needed for a support claim
 
-| Environment | What remains to demonstrate |
+| Environment | Required demonstration |
 | --- | --- |
-| Linux x64 | A separate machine consumes a transferred release without producer state. |
-| Windows x64 | PowerShell completes both stages on a local Linux engine, including drive paths, writable mounts and working links. |
-| Apple silicon macOS | The same Linux amd64 image completes both stages under emulation with correct file sharing and permissions. |
+| Linux x64 | [Verified at 520dcbf](LINUX-MACOS.md#verified-run-at-520dcbf) on a separate VM without producer state. |
+| Windows x64 | Open. Exercise both stages with PowerShell on a local Linux engine, including drive paths, writable mounts and working links. |
+| Apple silicon macOS | [Verified at 520dcbf](LINUX-MACOS.md#verified-run-at-520dcbf) with the same Linux amd64 image and the POSIX launcher. |
 
 [CI](../../../.github/workflows/ci.yml) uses two fresh Docker engines on one ephemeral Linux runner. Each starts without images and consumes the same files after the temporary producer workspaces have closed. Two shells on one Linux runner count as one host. See the [separate Linux and Mac result](LINUX-MACOS.md#verified-run-at-520dcbf) for the qualified environments. Windows CI covers launcher startup and early refusal. Full Windows replay and the colleague's reply remain open.

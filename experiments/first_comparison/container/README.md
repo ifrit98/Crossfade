@@ -1,6 +1,15 @@
 # Produce the synthetic comparison in a fixed Linux image
 
-For the experiment lead. This step builds the runtime, generates both examples and checks that the same image can replay them with the network disabled. Use the [qualification procedure](QUALIFICATION.md) for automated tests on another machine and the [container reviewer guide](REVIEW.md) for the staged human review. Keep the [matching-host handoff](../send-review.md) in use until the container packet has passed on the intended machine.
+For the experiment lead. Build the runtime, generate both examples and check that the same image can replay them with the network disabled. See [how the runtime fits into the workbench](../../../ARCHITECTURE.md#portable-runtime-and-trust).
+
+| Task | Where to continue |
+| --- | --- |
+| Receive a human review packet | Stop here and follow `launchers/REVIEW.md` supplied with your release. |
+| Prepare a staged handoff | [Sender checklist](../send-review.md) and [local rehearsal](#rehearse-as-a-separate-reviewer) |
+| Repeat the Linux and Apple silicon test | [Verified configuration and two-host procedure](LINUX-MACOS.md) |
+| Add another host later | [Operator qualification](QUALIFICATION.md) with the same release and independently retained digest |
+
+Both operator procedures automatically open the keys. Keep their materials separate from a human review.
 
 ## Run from the checkout root
 
@@ -11,7 +20,7 @@ out="$(mktemp -d)/comparison"
 python3 experiments/first_comparison/container/produce.py "$out"
 ```
 
-Use a **new** path outside the checkout. Commit staged and unstaged edits to tracked files first. The [producer](produce.py) exports selected files at HEAD through `git archive` with automatic line-ending conversion disabled and a fixed file mode mask. Untracked files, Git history and evaluation keys stay outside the build. Use the script as the build entry point. A direct build of the working directory would bypass these controls.
+Use a **new** path outside the checkout. Save the complete result in private storage before the temporary directory is cleared. Commit staged and unstaged edits to tracked files first. The [producer](produce.py) exports selected files at HEAD through `git archive` with automatic line-ending conversion disabled and a fixed file mode mask. Untracked files, Git history and evaluation keys stay outside the build. Use the script as the build entry point. A direct build of the working directory would bypass these controls.
 
 The [Dockerfile](Dockerfile) pins Linux amd64 images for CPython 3.14.3 and uv 0.13.5 by digest. A temporary, pinned BuildKit builder uses the commit timestamp for layer timestamps. Installation uses the repository lock, wheels only and the dev extra for pip. The code runs from the exported source. Git substitutes the full commit in the [archive](../../../.gitattributes), so workers can record their revision offline. The exported source hash of `runs.py` therefore differs from a native checkout. Always generate fresh bundles with the image.
 
@@ -29,7 +38,7 @@ The [Dockerfile](Dockerfile) pins Linux amd64 images for CPython 3.14.3 and uv 0
 
 ## Rehearse as a separate reviewer
 
-Keep the original release private. Use a fresh output from this revision. Earlier images lack the reviewer entry point and pinned evaluation hashes. To rehearse locally, copy the pieces into a separate workspace, leaving the producer stores and keys behind.
+Keep the original release private. Use the outputs from one successful build with the staged reviewer entry point and pinned evaluation hashes. To rehearse locally, copy the pieces into a separate workspace, leaving the producer stores and keys behind.
 
 ```sh
 consumer="$(mktemp -d)"

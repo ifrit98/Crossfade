@@ -15,8 +15,10 @@ crossfade/
 ├── tasks/                         profile.weighted_rms_width.v0.1.yaml and summary.compare.v0.1.yaml
 ├── fixtures/t0_golden.json        W0 reference examples
 ├── experiments/first_comparison/  synthetic cases, rules, separate keys, scripts and handoff
-├── tests/                         workbench and comparison tests
-└── .github/workflows/ci.yml       Linux checks and both rehearsals
+├── tests/                         workbench, comparison, packet and runtime checks
+└── .github/workflows/
+    ├── ci.yml                     Linux rehearsals and builds, Windows launcher checks
+    └── qualify-linux-macos.yml    opt-in public synthetic transfer for operators
 ```
 
 ## Module responsibilities
@@ -50,7 +52,7 @@ export   out_dir
 - `assess` and `run` take a task YAML path, a record ID and a registered operation ID. Parameters come from a YAML file. Only execution uses the seed.
 - `verify` checks the store for mismatches and orphans. A mismatch gives a nonzero exit status. `export` writes `out_dir/store.tar`. Choose a directory outside the store.
 
-The [CLI acceptance test](../tests/test_cli.py) creates its inputs in a temporary directory and exercises all seven commands. Follow the [demo](../README.md#w0-cli) to run it.
+The [CLI acceptance test](../tests/test_cli.py) creates its inputs in a temporary directory and exercises all seven commands. Try the [CLI quickstart](../QUICKSTART.md) to inspect a real store, a refusal and a replay.
 
 ## Packs and experiments
 
@@ -61,10 +63,22 @@ The [registry](../crossfade.toml) lists two fixture packs. Each has an initializ
 
 The [comparison scripts](../experiments/first_comparison/) handle conversions, role assignments, sealing, reproduction and reporting for the two fixtures. The proposed general bench, core report commands, simulators and learned models remain design work in [W1](prds/PRD-W1-first-task.md) and [W2](prds/PRD-W2-transfer-charter.md). A named upstream export is still needed for [W3](prds/PRD-W3-output-only-adapter.md).
 
+### Portable replay
+
+The [architecture guide](../ARCHITECTURE.md) traces the [native experiment](../experiments/first_comparison/README.md) through the container boundary. Under [`experiments/first_comparison/container/`](../experiments/first_comparison/container/) the responsibilities split by stage.
+
+| Stage | Files |
+| --- | --- |
+| Build and seal | `produce.py` exports the committed sources and builds the `Dockerfile`. `seal.py` creates and verifies the paired release. |
+| Review | `review.sh` and `review.ps1` start `host.py` for local checks and Docker. `review.py` runs the two stages inside the guest. |
+| Qualify | `qualify.py` prepares a transfer, runs the automated review and compares receipts. `cross_host.py` records or reconstructs controls and checks for a cold engine. |
+
 ## Development workflow
 
-[pyproject.toml](../pyproject.toml) declares runtime and development dependencies. Use [uv.lock](../uv.lock) for the shared rehearsal. Run the [repository gate](../AGENTS.md) locally. [CI](../.github/workflows/ci.yml) checks dependencies, lint, formatting, tests and both handoffs on pull requests and pushes to `main`.
+[pyproject.toml](../pyproject.toml) declares runtime and development dependencies. Use [uv.lock](../uv.lock) for the shared rehearsal. Run the [repository gate](../AGENTS.md) locally. [CI](../.github/workflows/ci.yml) checks dependencies, lint, formatting, tests and both handoffs on pull requests and pushes to `main`. See the [runbooks](../RUNBOOKS.md) for the separate public workflow and release evidence.
 
 W0 acceptance IDs map to tests such as `test_w0_at20_demo_sequence`. See [pack checks](../tests/test_packs.py), [replay checks](../tests/test_runs.py), [comparison checks](../tests/test_first_comparison.py) and [information-loss checks](../tests/test_adversarial_comparison.py).
 
 The Python suite includes [independent arithmetic and reference checks](../tests/test_comparison_checks.py). CI also runs a [shell test](../tests/test_reviewer_packet.sh) against both generated bundles. [Run both checks locally](../experiments/first_comparison/rehearsal-checks.md#reproduce-the-checks) when changing the [reviewer templates](../experiments/first_comparison/reviewer/) or the handoff.
+
+[Producer](../tests/test_container_producer.py), [reviewer](../tests/test_container_reviewer.py) and [qualification](../tests/test_container_qualification.py) tests cover the portable workflow. The [two-build rehearsal](../tests/check_container_build.py) runs separately from pytest.

@@ -8,7 +8,7 @@ The next decision is whether a specific judgment the Signals Engineer makes on o
 
 | On main | What a reviewer can verify |
 | --- | --- |
-| W0 workbench · [#3](https://github.com/ifrit98/Crossfade/pull/3) including [#4](https://github.com/ifrit98/Crossfade/pull/4) and [#5](https://github.com/ifrit98/Crossfade/pull/5) | [Run the CLI demo](../README.md#w0-cli) to follow a supplied profile from ingest through a subprocess run, replay, verification and export. |
+| W0 workbench · [#3](https://github.com/ifrit98/Crossfade/pull/3) including [#4](https://github.com/ifrit98/Crossfade/pull/4) and [#5](https://github.com/ifrit98/Crossfade/pull/5) | [Run the CLI quickstart](../QUICKSTART.md) to follow an upstream summary from ingest through a subprocess run, replay, verification and export. |
 | Synthetic comparison · [#10](https://github.com/ifrit98/Crossfade/pull/10) including [#9](https://github.com/ifrit98/Crossfade/pull/9) | [Seal predictions and replay](../experiments/first_comparison/README.md) from an archived task. Compare the inline results, lineage and interpretations before releasing the arithmetic key. |
 | Reproducibility and handoff · [#11](https://github.com/ifrit98/Crossfade/pull/11) | [Locked setup and CI](../.github/workflows/ci.yml) exercise a clean-directory replay. The [summary fixture](../build_pack/prds/PRD-W0-workbench.md) preserves upstream assertions and flags missing units and ambiguous names. |
 | Information loss · [#12](https://github.com/ifrit98/Crossfade/pull/12) | [Reveal the profiles](../experiments/first_comparison/README.md#same-width-different-profiles) to see what equal means and widths conceal and when a reading becomes indeterminate. |
@@ -28,7 +28,7 @@ Both rehearsals use constructed samples and public answer keys. Successful repla
 
 1. **Evidence review complete.** The [field studies and source assessment](../reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) distinguish RMS spread from duration, peak separation and physical attribution. The engineer still needs to identify the judgment worth testing.
 2. **Catalog screening complete.** The [source plan](../experiments/first_comparison/source-plan.md) identifies an acoustic channel estimate and two overlapping HF releases. Internal use, file conventions, resolution, uncertainty, reference independence and the actual observations remain open. The [W2 data candidates](../build_pack/06_data_and_simulators.md#2-public-data-candidates-for-the-reality-gate) serve a separate purpose.
-3. **Independent replay pending.** Use the [sender checklist](../experiments/first_comparison/send-review.md) and [reviewer guide](../experiments/first_comparison/reviewer/README.md). Keep both verification files, the first reading and the account of reuse, rework and clarification on B. Record time only if observed. Local rehearsals cannot supply this evidence.
+3. **Independent replay pending.** Use the [sender checklist](../experiments/first_comparison/send-review.md) and the guide for the chosen delivery. Keep both verification files, the first reading and the account of reuse, rework and clarification on B. Record time only if observed. Local rehearsals cannot supply this evidence.
 
 ## Work while awaiting the reply
 
@@ -40,7 +40,7 @@ The [pre-replay checks](../experiments/first_comparison/rehearsal-checks.md) are
 | Source matching | The HF archives overlap in dates. The example and RMS product times differ. No unique join or independent reference was established. | Obtain the exact sounding and processing lineage from the custodian before matching a reference. |
 | Reference custody | Both fixtures reject swapped target references, declared exposure and broken seals. The [failure rehearsal](../experiments/first_comparison/rehearsal-checks.md#failure-rehearsal) records what to preserve and when to start over. | Confirm actual readers, exposure and release timing with the custodian. |
 
-**Portable replay.** Confirm the recipient's environment and the exact release before issuing a separate staged handoff. Preserve the tested Linux transfer for a later Windows run. A rebuild starts a new series. The two regular CI engines share a host. For an unqualified target, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host) where supported.
+**Portable replay.** Confirm the recipient's environment and the exact release before issuing a separate staged handoff. [Preserve the tested Linux transfer](../RUNBOOKS.md#qualify-one-portable-release) for a later Windows run. A rebuild starts a new series. The two regular CI engines share a host. For an unqualified target, use the [matching-host procedure](../experiments/first_comparison/send-review.md#reissue-on-a-different-host) where supported.
 
 Wait for the reply before attributing any time savings. Wait for E0 before selecting records, defining physical thresholds, admitting real data or changing the measurement method.
 

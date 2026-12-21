@@ -2,7 +2,7 @@
 
 ## The decision
 
-Crossfade v0.3 proposes one Python package, `crossfade`, ordinary Python packages for domain packs, content-hashed files plus a SQLite index, and a small CLI. Module boundaries are **[P]**. The design constraints below are **[G]** for their respective slices. See the [implemented layout](02_repo_layout.md) for W0. The bench and general `Report` are proposed for W1.
+Crossfade v0.3 proposes one Python package, `crossfade`, ordinary Python packages for domain packs, content-hashed files plus a SQLite index, and a small CLI. Module boundaries are **[P]**. The design constraints below are **[G]** for their respective slices. See the [implemented architecture](../ARCHITECTURE.md) and [repository layout](02_repo_layout.md) for W0. The bench and general `Report` are proposed for W1.
 
 | Constraint | Meaning | Why |
 |---|---|---|
@@ -11,9 +11,9 @@ Crossfade v0.3 proposes one Python package, `crossfade`, ordinary Python package
 | No workflow engine | A run is one operation on one record; the "operation graph" is the list of runs a task produced | A DAG scheduler for a fixture that computes an RMS width is the canonical example of premature framework |
 | No base-class hierarchies | `Operation` is a `Protocol`; packs implement it with plain classes; there is no `BaseOperation` | Inheritance trees are where behavior hides; a protocol is a checkable shape |
 | No state machines beyond run status | `Run.status` and the five result-state enums are the only states; there is no assessment state machine, no approval flow | The review's `conditional` assessment state was a small state machine with an authorization step; an assumption is a parameter |
-| Storage is files plus SQLite | Payloads at `store/blobs/<sha256>`; records, runs and reports as JSON files and rows in three tables | Immutable by construction: there is no update API |
+| Storage is files plus SQLite | Hashed payloads under `store/blobs/`, JSON manifests and runs, SQLite index with a reserved reports table | Immutable by construction: there is no update API |
 | Five record types | `Record`, `TaskSpec`, `Operation`, `Run`, `Report` | The v0.2 review's thirteen carry the same information; the extra eight are ways to store half of something |
-| Physics lives in packs | The core never branches on a domain name, a representation kind, or a regime coordinate | The core is a ledger and a bench; packs are the science |
+| Physics lives in packs | Core code handles record kinds and execution paths. Packs own estimators and the first comparison owns its reading rule. | The core is a ledger and a bench; packs are the science |
 
 ## What was rejected, and where it came from
 
@@ -60,25 +60,26 @@ Every requirement in this pack is tagged.
 
 ## Three execution paths, one ledger
 
-A run follows one of three paths, chosen by `Operation.assess`, never by a planner and never by an LLM.
+[Assessment](../crossfade/packs.py) determines eligibility. For supported work [the runner](../crossfade/runs.py) selects the path from the record kind and operation’s `is_model` flag. The shipped packs exercise `reference` and `output_only`. No model pack ships with W0.
 
 ```
-record ──▶ assess(task, record)
-             │ supported, op has no model   ──▶ reference path: classical op → Run
-             │ supported, op is a model     ──▶ learned path: model op → Run (inputs limited to prediction-time fields)
-             │ record is a summary          ──▶ output-only path: import_summary op → Run with upstream_asserted quantities
-             └ unsupported / unknown        ──▶ no run; the assessment is returned with reasons and missing items
+assess(op, task, record, params)
+  ├─ unsupported or unknown → no run
+  └─ supported
+       ├─ summary record    → output_only
+       ├─ model operation   → learned
+       └─ other operation   → reference
 ```
 
-All three write the same `Run`. The bench reads runs and writes reports. Nothing else exists in the core.
+All paths use the same `Run` contract. The [comparison scripts](../experiments/first_comparison/README.md) write Markdown and optional HTML outside the core store. A general bench that reads runs and writes `Report` records remains proposed for W1.
 
 ## Where the science is
 
-The core is deliberately empty of physics. The science lives in:
+The broader design assigns the scientific choices to four places.
 
 1. **Pack operations** (section 01, `Operation`): estimators, transforms, forward models, each with preconditions, assumptions, and a transform class.
 2. **Pack regime declarations**: dimensionless coordinates with placeholder or measured ranges, and the canonical anchor kind per regime box.
 3. **TaskSpecs**: what may be seen, what must be returned, how truth is obtained.
 4. **The evaluation protocol** (section 03): firewall, splits, pairing, budgets, hypotheses, gates.
 
-The anchor concept from the spec, a common channel vocabulary with descriptors defined as functionals of a canonical representation, is enforced by one field: every quantity in a `TaskSpec` names its `canonical_kind` or is tagged `not_channel`. That is the entire mechanism by which two packs' descriptors become comparable, and it costs one string per quantity.
+The [task schema](../crossfade/tasks.py) requires each quantity to name a `canonical_kind` or use `not_channel`. The field identifies the intended representation. Comparing two measurements also requires compatible sampling, units, processing and a judgment the engineer considers meaningful.
