@@ -41,6 +41,52 @@ def test_prepare_is_allowlisted_and_platform_independent(release, tmp_path):
         qualify.qualify(moved, transfer, expected, "sh")
 
 
+@pytest.mark.parametrize("link", ["image.tar", "bundles/default", "launchers/host.py"])
+def test_prepare_does_not_follow_source_links(release, tmp_path, link):
+    source = release / link
+    elsewhere = source.rename(release / "producer/private")
+    source.symlink_to(elsewhere, target_is_directory=elsewhere.is_dir())
+    transfer = tmp_path / "transfer"
+    with pytest.raises(ValueError, match="linked"):
+        qualify.prepare(release, transfer)
+    assert not transfer.exists()
+
+
+def test_output_cannot_be_inside_transfer(release, tmp_path, monkeypatch):
+    transfer = tmp_path / "transfer"
+    expected = qualify.prepare(release, transfer)
+    monkeypatch.setattr(qualify, "rehearse", Mock(side_effect=AssertionError))
+    output = transfer / "control/launchers/workspace"
+    with pytest.raises(ValueError, match="outside"):
+        qualify.qualify(transfer, output, expected, "sh")
+    assert not output.exists()
+
+
+def test_unknown_machine_stops_before_replay(release, tmp_path, monkeypatch):
+    transfer = tmp_path / "transfer"
+    expected = qualify.prepare(release, transfer)
+    monkeypatch.setattr(qualify.platform, "machine", lambda: "")
+    with pytest.raises(ValueError, match="host metadata"):
+        qualify.qualify(transfer, tmp_path / "review", expected, "sh")
+    assert not (tmp_path / "review").exists()
+
+
+def test_windows_reparse_point_is_not_a_transfer_source(release, tmp_path, monkeypatch):
+    original = qualify.Path.lstat
+
+    def lstat(path):
+        info = original(path)
+        if path == release / "bundles":
+            return Mock(
+                st_mode=info.st_mode, st_file_attributes=qualify.stat.FILE_ATTRIBUTE_REPARSE_POINT
+            )
+        return info
+
+    monkeypatch.setattr(qualify.Path, "lstat", lstat)
+    with pytest.raises(ValueError, match="linked"):
+        qualify.prepare(release, tmp_path / "transfer")
+
+
 @pytest.mark.parametrize(
     "file",
     [
@@ -54,6 +100,9 @@ def test_prepare_is_allowlisted_and_platform_independent(release, tmp_path):
         "control/evaluation/adversarial.yaml",
         "control/qualify.py",
         "extra",
+        "extra_root",
+        "extra_directory",
+        "wrong_type",
         "missing",
         "linked",
     ],
@@ -64,6 +113,14 @@ def test_changed_transfer_stops_before_starting_a_consumer(release, tmp_path, mo
     out = tmp_path / "review"
     if file == "extra":
         (transfer / "packet/extra").touch()
+    elif file == "extra_root":
+        (transfer / "producer-notes").touch()
+    elif file == "extra_directory":
+        (transfer / "control/launchers/unexpected").mkdir()
+    elif file == "wrong_type":
+        image = transfer / "packet/image.tar"
+        image.unlink()
+        image.mkdir()
     elif file == "missing":
         (transfer / "control/retained/runtime.json").unlink()
     elif file == "linked":
@@ -147,7 +204,22 @@ def test_receipt_records_observed_host_and_original_artifact(release, tmp_path, 
 
 
 @pytest.mark.parametrize(
-    "damage", ["mixed", "runtime", "missing", "duplicate", "seal", "role", "attempt"]
+    "damage",
+    [
+        "mixed",
+        "runtime",
+        "missing",
+        "duplicate",
+        "seal",
+        "role",
+        "attempt",
+        "other_original",
+        "other_fixture",
+        "duplicate_key",
+        "host",
+        "shell",
+        "blank",
+    ],
 )
 def test_compare_rejects_mixed_or_reused_evidence(release, tmp_path, damage):
     manifest = {key: key for key in qualify.IMAGE_FIELDS}
@@ -168,7 +240,14 @@ def test_compare_rejects_mixed_or_reused_evidence(release, tmp_path, damage):
     )
     transfer = tmp_path / "transfer"
     expected = qualify.prepare(release, transfer)
-    receipt = dict(manifest, transfer_sha256=expected, verifications=checks, host={"shell": "sh"})
+    host = {
+        "system": "Linux",
+        "machine": "x86_64",
+        "release": "test",
+        "python": "3.11",
+        "shell": "sh",
+    }
+    receipt = dict(manifest, transfer_sha256=expected, verifications=checks, host=host)
     first = tmp_path / "first.json"
     first.write_text(json.dumps(receipt))
     assert qualify.compare(transfer, expected, [first]) == [receipt["host"]]
@@ -184,6 +263,19 @@ def test_compare_rejects_mixed_or_reused_evidence(release, tmp_path, damage):
         del checks["default"]["attempts"]["counterexample"]
     elif damage == "attempt":
         checks["default"]["attempts"]["B"]["original"] = "wrong"
+    elif damage in ("other_original", "other_fixture"):
+        source = "default" if damage == "other_original" else "adversarial"
+        checks["default"]["attempts"]["B"]["replayed"] = checks[source]["attempts"]["A"]["original"]
+    elif damage == "host":
+        del receipt["host"]["system"]
+    elif damage == "shell":
+        receipt["host"]["shell"] = "unsupported"
+    elif damage == "blank":
+        receipt["host"]["machine"] = " "
     first.write_text(json.dumps(receipt))
+    if damage == "duplicate_key":
+        first.write_text(
+            first.read_text().replace('"verified": true', '"verified": false, "verified": true')
+        )
     with pytest.raises(ValueError):
         qualify.compare(transfer, expected, [first, first] if damage == "duplicate" else [first])

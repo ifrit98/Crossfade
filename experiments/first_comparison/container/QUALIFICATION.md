@@ -4,7 +4,7 @@
 
 ## 1. Prepare once on the producer
 
-Use a clean committed checkout and a [newly verified release](README.md#run-from-the-checkout-root) under `$out`. From the checkout root, use a separate temporary location with space for a copy of the image.
+Use a clean committed checkout and a [newly verified release](README.md#run-from-the-checkout-root) under `$out`. Use ordinary files and directories. The operator program refuses linked sources. From the checkout root, use a separate temporary location with space for a copy of the image.
 
 ```sh
 stage="$(mktemp -d)"
@@ -19,7 +19,7 @@ Keep the printed SHA-256 and original release together. Distribute the **same** 
 | `transfer/control/` | Use a trusted route independent of the packet. This contains the test program, launchers, original runtime evidence and two public evaluation files. |
 | Printed SHA-256 | Supply independently of the packet. It covers every expected file in both directories. Authenticate the control files before executing the program. A checksum alone cannot establish the sender. |
 
-Do not copy the producer stores, checkout, human handoff or reviewer notes. Avoid text conversions and extra files. Preserve the tar as a file. Each operator needs space for the transferred files, a working copy and the loaded image.
+Do not copy the producer stores, checkout, human handoff or reviewer notes. Keep only `packet/` and `control/` in the transfer. Keep the digest and returned receipts outside it. Extra files, extra directories, links and line-ending changes invalidate the transfer. Preserve the tar as a file. Each operator needs space for the transferred files, a working copy and the loaded image.
 
 ## 2. Run on a separate consumer
 
@@ -51,7 +51,7 @@ From the parent of the original `transfer/`, use the saved digest and the return
 python3 -I transfer/control/qualify.py compare --expected '<digest>' linux.json windows.json macos.json
 ```
 
-The check matches each receipt to the transfer, revision, archive, image manifest and configuration. It checks both prediction seals, each original role ID and distinct new attempt IDs across receipts. The output lists the reported hosts and shells. A receipt records a test run. It cannot authenticate the machine, prove that two people acted independently or validate the science.
+The check matches each receipt to the transfer, revision, archive, image manifest and configuration. It checks both prediction seals, each original role ID and distinct new attempt IDs across receipts. No replay ID may match any of the six originals. The check rejects duplicate JSON fields and incomplete host details. The output lists the reported hosts and shells. A receipt records a test run. It cannot authenticate the machine, prove that two people acted independently or validate the science.
 
 ## Evidence needed for a support claim
 
