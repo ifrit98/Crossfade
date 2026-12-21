@@ -12,7 +12,7 @@ import pytest
 
 from crossfade import runs
 from experiments.first_comparison import run
-from experiments.first_comparison.container import produce, seal
+from experiments.first_comparison.container import host, produce, seal
 
 
 def test_context_is_committed_and_offline_run_has_revision(tmp_path, monkeypatch):
@@ -37,7 +37,12 @@ def test_context_is_committed_and_offline_run_has_revision(tmp_path, monkeypatch
         assert {p for p in names if p.endswith(".py")} == {
             *run.software()["source_sha256"],
             "experiments/first_comparison/container/seal.py",
+            "experiments/first_comparison/container/review.py",
+            "experiments/first_comparison/adversarial/illustrate.py",
         }
+        assert "experiments/first_comparison/adversarial/walkthrough.html" in names
+        assert "experiments/first_comparison/reviewer/review-record.md" in names
+        assert not any("/evaluation/" in name for name in names)
         tar.extractall(tmp_path, filter="data")
     assert not (tmp_path / ".git").exists()
     actual = subprocess.check_output(
@@ -99,7 +104,8 @@ def test_failed_verification_never_publishes(monkeypatch, tmp_path):
     monkeypatch.setattr(produce, "output", Mock(side_effect=["revision", ""]))
     monkeypatch.setattr(produce.subprocess, "run", Mock())
     monkeypatch.setattr(produce, "build_image", Mock(return_value={}))
-    monkeypatch.setattr(produce, "load_image", Mock())
+    monkeypatch.setattr(produce, "committed", Mock(return_value=b""))
+    monkeypatch.setattr(host, "load_image", Mock())
     stage = Mock(side_effect=[None, ValueError("verification failed")])
     monkeypatch.setattr(produce, "run_stage", stage)
     with pytest.raises(ValueError, match="verification failed"):
@@ -156,7 +162,7 @@ def image_archive(tmp_path, damage):
 
 
 def test_archive_matches_both_image_indexes(tmp_path):
-    produce.verify_archive(*image_archive(tmp_path, None))
+    host.verify_archive(*image_archive(tmp_path, None))
 
 
 @pytest.mark.parametrize(
@@ -178,12 +184,13 @@ def test_wrong_export_is_refused_before_loading_even_if_image_is_cached(
     archive, metadata = image_archive(tmp_path, damage)
     monkeypatch.setattr(produce.subprocess, "run", Mock(side_effect=AssertionError))
     with pytest.raises(ValueError, match="differs|disagree|missing|invalid|duplicate"):
-        produce.load_image(archive, metadata)
+        host.load_image(archive, metadata)
 
 
 @pytest.mark.parametrize("field", ["Id", "Architecture", "Os", "revision"])
 def test_rejects_wrong_loaded_image(monkeypatch, tmp_path, field):
-    monkeypatch.setattr(produce, "verify_archive", Mock())
+    monkeypatch.setattr(host, "verify_archive", Mock())
+    monkeypatch.setattr(host, "local_docker", Mock(return_value=["docker"]))
     image_id = "sha256:" + "a" * 64
     build = {"image_id": image_id, "image_digest": "sha256:" + "b" * 64, "revision": "c" * 40}
     label = "org.opencontainers.image.revision"
@@ -198,9 +205,9 @@ def test_rejects_wrong_loaded_image(monkeypatch, tmp_path, field):
     else:
         image[field] = "other"
     monkeypatch.setattr(produce.subprocess, "run", Mock())
-    monkeypatch.setattr(produce, "output", Mock(return_value=json.dumps([image])))
+    monkeypatch.setattr(host.subprocess, "check_output", Mock(return_value=json.dumps([image])))
     with pytest.raises(ValueError, match="loaded image"):
-        produce.load_image(tmp_path / "image.tar", build)
+        host.load_image(tmp_path / "image.tar", build)
 
 
 @pytest.mark.parametrize("field", ["revision", "uv_lock_sha256", "platform", "machine", "python"])

@@ -47,7 +47,12 @@ def _measurement(value: float | None, units: str = "ms", *, uncertainty: bool = 
 
 
 def render(
-    directory: Path, repro: Path, reference: Path | None, *, base: Path | None = None
+    directory: Path,
+    repro: Path,
+    reference: Path | None,
+    *,
+    base: Path | None = None,
+    same_runtime: bool = False,
 ) -> str:
     bundle, seal = open_bundle(directory)
     verify_software(bundle)
@@ -72,6 +77,10 @@ def render(
             ):
                 raise ValueError(f"invalid evaluation: {role} attempt mismatch")
             new = load_run(store, ids["replayed"])
+            if same_runtime and (
+                new.code_rev != p.run.code_rev or new.env_lock_hash != p.run.env_lock_hash
+            ):
+                raise ValueError(f"invalid evaluation: {role} replay runtime differs")
             sources[role] = store.get(p.binding.source)
             for record_id in {p.binding.profile, *p.binding.parents} - {p.binding.source}:
                 store.get(record_id)

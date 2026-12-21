@@ -107,6 +107,14 @@ Pytest names follow `test_w0_atNN_<slug>`.
 | W0-AT-26 | A stored record whose JSON has had a unit edited on disk | `get()`; `verify()` | `get` raises integrity error; `verify` lists the record in `mismatches`. Putting identical input twice still yields one `id` |
 | W0-AT-27 | An op declaring `determinism = "tolerance"` | Replay | Raises before executing; no new run file or row exists |
 
+### Synthetic reviewer handoff [P]
+
+The [container rehearsal](../../experiments/first_comparison/container/README.md) exercises W0-AT-12 and W0-AT-20 on the two public fixtures. The record, task, run, result, exact replay, prediction and verification formats remain unchanged.
+
+- `replay` checks the independently retained runtime manifest v1 and both seals. Keep each bundle, replay store, verification and blind report under a fresh `review/<example>/`. Save `review/runtime.json` only after both pass. No reference files are mounted.
+- `evaluate` resumes the same release in a separate offline process. Verify both saved replays, blind reports, reply copies and release-bound keys before writing either comparison. In this fixed image, require each replay's `code_rev` and `env_lock_hash` to match its original at both stages. Keep first impressions and failed attempts. Refuse overwrites.
+- The reply contains only `review-record.md`, `default-verification.json` and `adversarial-verification.json`. The notes include the replay platform, Python version, revision, image digest and loaded ID. The [reviewer tests](../../tests/test_container_reviewer.py) and [Linux rehearsal](../../tests/check_container_build.py) exercise these boundaries. Other host environments need separate evidence.
+
 ## Implementation increments
 
 Each ends with a runnable test.

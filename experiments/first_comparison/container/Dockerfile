@@ -16,6 +16,8 @@ FROM python
 WORKDIR /app
 COPY --from=dependencies /app/.venv /app/.venv
 COPY . .
+ARG EVALUATION_SHA256
+RUN printf '%s\n' "$EVALUATION_SHA256" > /app/experiments/first_comparison/container/evaluation-sha256.json
 ARG REVISION
 LABEL org.opencontainers.image.revision=${REVISION}
 ENV PATH="/app/.venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 \

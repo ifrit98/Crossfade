@@ -55,7 +55,7 @@ def produce(work: Path, build: dict) -> None:
     (retained / "retained-sha256.txt").write_text(retained_text(seals))
 
 
-def verify(work: Path, build: dict) -> None:
+def preflight(work: Path, build: dict) -> dict[str, str]:
     retained = work / "retained"
     manifest = json.loads((retained / "runtime.json").read_bytes())
     seals = manifest.pop("predictions_sha256")
@@ -84,6 +84,12 @@ def verify(work: Path, build: dict) -> None:
             or bundle.software != manifest["software"]
         ):
             raise ValueError(f"{name}: sealed fixture, rule, task or software differs from image")
+    return seals
+
+
+def verify(work: Path, build: dict) -> None:
+    seals = preflight(work, build)
+    bundles = work / "bundles"
     with TemporaryDirectory() as tmp:
         for name in CASES:
             reproduce.reproduce(bundles / name, Path(tmp) / name, seals[name])
