@@ -14,7 +14,7 @@ For senders, test operators and maintainers. **If you are reviewing a delivery, 
 
 1. Check whether the colleague already has a packet or has returned feedback. Confirm the OS, CPU and approved tools before choosing a route. Keep the original release and its digests together privately. A new build or a new pair of bundles starts a different series.
 2. Use the [sender checklist](experiments/first_comparison/send-review.md#before-sending) for the exact files and suggested message. Verify the delivery on a separate copy. Keep operator controls, answer keys, meeting materials and your conclusions out of the initial delivery.
-3. Wait for both blind reports and saved first impressions before evaluation. Preserve the first notes even if the reviewer changes their mind. Check the [returned digests and run IDs](experiments/first_comparison/send-review.md#when-the-reply-arrives) against that issuance.
+3. Wait for both blind reports and saved first impressions before evaluation. Preserve the first notes even if the reviewer changes their mind. [Check the reply offline](experiments/first_comparison/send-review.md#verify-a-completed-reply-offline) against the original issuance, then read the reviewer’s notes separately.
 4. After the exercise, bring the [brief](docs/two-domain-comparison-brief.md) and [decision sheet](output/pdf/comparison-decision.pdf) to the Signals Engineer. Capture the judgment to reuse, a case that would disprove it, rework on B and any observed time. [Record the decision](experiments/first_comparison/charter.md) to proceed, revise or defer. Unobserved effort and scientific thresholds stay open.
 
 ## Qualify one portable release

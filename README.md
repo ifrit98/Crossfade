@@ -9,7 +9,7 @@ Crossfade asks which judgments an analyst can carry from one wave-propagation me
 | Run a local example | [Locked setup and first report](#running-the-w0-workbench) |
 | Follow one record through the CLI | [Workbench quickstart](QUICKSTART.md) |
 | Understand what runs today | [Architecture and evidence flow](ARCHITECTURE.md) · [Modules and commands](build_pack/02_repo_layout.md) |
-| Prepare a colleague’s review | [Sender checklist and suggested messages](experiments/first_comparison/send-review.md) |
+| Prepare a colleague’s review or check a reply | [Sender checklist and suggested messages](experiments/first_comparison/send-review.md) · [Offline reply check](experiments/first_comparison/send-review.md#verify-a-completed-reply-offline) |
 | Test a release, troubleshoot or change the code | [Runbooks](RUNBOOKS.md) |
 | Resume the project or plan the next decision | [Current handoff](HANDOFF.md) · [Roadmap](plans/implementation-order.md) |
 

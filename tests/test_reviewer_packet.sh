@@ -68,3 +68,8 @@ grep -F 'Fixture outcome — inconclusive.' review/adversarial/comparison.md
 grep -qF "$(cat adversarial/predictions.sha256)" review/adversarial/walkthrough.html
 grep -F 'Reviewer notes' review/reply/review-record.md
 check_stop 'already exists' evaluate
+(
+    cd "$project"
+    .venv/bin/python -m experiments.first_comparison.sender.verify \
+        --reply "$packet/review/reply" --bundles "$packet" --checksums "$root/original"
+)

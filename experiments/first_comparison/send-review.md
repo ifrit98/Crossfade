@@ -74,6 +74,34 @@ The original December 12 packet also includes an offline HTML rendering of the s
 
 For a completed review, expect `review-record.md`, `default-verification.json` and `adversarial-verification.json` from `review/reply/`. Check the sender’s saved copy of that issuance before using it to look up run IDs. A fresh run produces different IDs.
 
+### Verify a completed reply offline
+
+Use Python 3.11+ from the root of a trusted checkout containing [the sender command](sender/verify.py). The reviewer stays on the issued revision. No setup, Docker, network, keys, producer store or image is needed for this check.
+
+Set `reply` to the directory containing **only** the three returned files. Use ordinary files and directories without symlinks. Keep the originals outside Git. Choose the command for your delivery and give each option one nonempty path. Use the saved predictions and separate checksums from your own records. A checksum returned by the reviewer or bundled beside the prediction cannot establish which release you sent.
+
+**Native ZIP.** Set `issued` to the parent of the extracted `crossfade-review/` and your original `retained-sha256.txt`. This also works with the December 12 ZIP.
+
+```sh
+python3 -m experiments.first_comparison.sender.verify \
+    --reply "$reply" --bundles "$issued/crossfade-review" \
+    --checksums "$issued/retained-sha256.txt"
+```
+
+**Container.** Set `release` to the original producer output. This route also checks the retained manifest against the checksum list, the bundled software inventory and the source revision recorded in each original run.
+
+```sh
+python3 -m experiments.first_comparison.sender.verify \
+    --reply "$reply" --bundles "$release/bundles" \
+    --retained "$release/retained"
+```
+
+Exit zero means both digests and six replay links are consistent with your records. The command checks that `review-record.md` is present without opening it. Read the notes separately, including the runtime details for a container reply. A valid set of IDs cannot establish who ran the review, whether evaluation took place or what the reviewer concluded.
+
+If the check fails, preserve the reply and compare the named stage with the original delivery. Exit 1 indicates missing, unreadable or inconsistent evidence. Exit 2 indicates a usage error. Never edit the reply or replace a retained digest to obtain a pass. Handle a blocker report separately, even if no verification file exists.
+
+### Inspect the evidence manually
+
 From the extracted `crossfade-review/` for a ZIP, or `bundles/` in the original container release, run the following on the sender’s machine. On Linux with GNU Coreutils, `sha256sum` also works in place of `shasum -a 256`.
 
 ```sh
