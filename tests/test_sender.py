@@ -283,3 +283,21 @@ def test_requires_one_independent_source(delivery, capsys):
             verify.main(command)
         assert exc.value.code == 2
         assert "private-name" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("option", ["--reply", "--bundles", "--checksums", "--retained"])
+@pytest.mark.parametrize("problem", ["repeated", "empty"])
+def test_rejects_ambiguous_paths_before_reading_evidence(
+    delivery, option, problem, capsys, monkeypatch
+):
+    command = args(delivery, container=option == "--retained")
+    if problem == "repeated":
+        command.insert(0, option + "=private-first-path")
+    else:
+        command[command.index(option) + 1] = ""
+    monkeypatch.setattr(verify, "check_inputs", lambda *_: pytest.fail("opened evidence"))
+    with pytest.raises(SystemExit) as exc:
+        verify.main(command)
+    assert exc.value.code == 2
+    captured = capsys.readouterr()
+    assert not captured.out and option in captured.err and "private" not in captured.err

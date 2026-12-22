@@ -13,6 +13,15 @@ REPORTS = {name: f"{name}-verification.json" for name in qualify.EXAMPLES}
 PREDICTIONS = {name: f"{name}/predictions.json" for name in qualify.EXAMPLES}
 
 
+class _EvidencePath(argparse.Action):
+    """Reject a second selection or an empty shell variable before resolving any paths."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if not values or getattr(namespace, self.dest) is not None:
+            parser.error(f"supply {option_string} once with a nonempty path")
+        setattr(namespace, self.dest, Path(values))
+
+
 def native_seals(path: Path) -> dict[str, str]:
     """Accept exactly the two named entries. Never use paths supplied by the checksum file."""
     seals = {}
@@ -59,15 +68,20 @@ def check_inputs(reply: Path, bundles: Path, checksums: Path | None, retained: P
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--reply", type=Path, required=True, help="three returned files")
+    parser.add_argument("--reply", action=_EvidencePath, required=True, help="three returned files")
     parser.add_argument(
-        "--bundles", type=Path, required=True, help="sender's default and adversarial parent"
+        "--bundles",
+        action=_EvidencePath,
+        required=True,
+        help="sender's default and adversarial parent",
     )
     evidence = parser.add_mutually_exclusive_group(required=True)
     evidence.add_argument(
-        "--checksums", type=Path, help="native ZIP's independently kept checksum list"
+        "--checksums", action=_EvidencePath, help="native ZIP's independently kept checksum list"
     )
-    evidence.add_argument("--retained", type=Path, help="container release's retained directory")
+    evidence.add_argument(
+        "--retained", action=_EvidencePath, help="container release's retained directory"
+    )
     args, unexpected = parser.parse_known_args(argv)
     if unexpected:
         parser.error("unexpected arguments (quote paths that contain spaces)")

@@ -78,7 +78,7 @@ For a completed review, expect `review-record.md`, `default-verification.json` a
 
 Use Python 3.11+ from the root of a trusted checkout containing [the sender command](sender/verify.py). The reviewer stays on the issued revision. No setup, Docker, network, keys, producer store or image is needed for this check.
 
-Set `reply` to the directory containing **only** the three returned files. Use ordinary files and directories without symlinks. Keep the originals outside Git. Select the command for the delivery you sent. Supply the saved predictions and separate checksums from your own records. A checksum returned by the reviewer or bundled beside the prediction cannot establish which release you sent.
+Set `reply` to the directory containing **only** the three returned files. Use ordinary files and directories without symlinks. Keep the originals outside Git. Choose the command for your delivery and give each option one nonempty path. Use the saved predictions and separate checksums from your own records. A checksum returned by the reviewer or bundled beside the prediction cannot establish which release you sent.
 
 **Native ZIP.** Set `issued` to the parent of the extracted `crossfade-review/` and your original `retained-sha256.txt`. This also works with the December 12 ZIP.
 
