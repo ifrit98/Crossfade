@@ -82,6 +82,11 @@ jobs:
               jq -e --arg id "$loaded" '.image_id == $id or .image_digest == $id' \
                 "$receipt" >/dev/null
               docker image inspect "$loaded" --format '{{.Id}}' | grep -Fx "$loaded"
+              cd "$GITHUB_WORKSPACE"
+              python3 -m experiments.first_comparison.sender.verify \
+                --reply "$(dirname "$receipt")/review/reply" \
+                --bundles "$stage/transfer/packet/bundles" \
+                --retained "$stage/transfer/control/retained"
             )
           done
           python3 -I transfer/control/qualify.py compare --expected "$expected" \
