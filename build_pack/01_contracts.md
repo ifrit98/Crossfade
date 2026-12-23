@@ -1,6 +1,6 @@
 # 01. Contracts
 
-Five record types. All are Pydantic v2 models serialized to JSON. Field lists are **[P]**; the invariants at the end are **[G]**. Unknown fields are rejected on load (`extra="forbid"`), so a contract change is a version bump, never a silent addition.
+Of the five contracts, W0 implements `Record`, `TaskSpec` and `Run` as Pydantic v2 models and `Operation` as a Python protocol. The general `Report` belongs to [W1](prds/PRD-W1-first-task.md). The [synthetic reports](../experiments/first_comparison/report.py) are Markdown views of a specific comparison. Field lists are **[P]** and the invariants at the end are **[G]** for their respective slices. Stored models reject unknown fields (`extra="forbid"`). Version contract changes explicitly.
 
 ---
 
@@ -15,7 +15,7 @@ class Record(BaseModel):
     kind: Literal["observation", "representation", "anchor_estimate", "summary"]
     payload_kind: Literal["array", "structured"]
     payload_ref: str                     # blobs/<byte_hash> for arrays, blobs/<byte_hash>.json for structured data
-    byte_hash: str                       # sha256 of payload bytes (zarr: sorted chunk hashes; JSON: canonical bytes)
+    byte_hash: str                       # SHA-256 over canonical JSON or the Zarr tree as described below
     manifest_hash: str                   # sha256 of the canonical stored JSON of every field except id, byte_hash, manifest_hash, ingested_at, payload_ref, produced_by_run
 
     source_system: str
@@ -66,7 +66,7 @@ class AnchorFields(BaseModel):
     uncertainty_ref: str | None          # run id whose Result.uncertainty applies
 ```
 
-**Identity.** `id` derives from `byte_hash` and `manifest_hash` together (W0 implementation note: deriving it from the manifest alone would collide for two payloads with one manifest). Two records with identical `byte_hash` and different `units` have different ids. `produced_by_run` is provenance, not identity, so a replay that reproduces identical bytes and manifest reuses the existing record. Correcting metadata creates a new record with `parents=[old_id]`; the old record is untouched.
+**Identity.** `id` derives from `byte_hash` and `manifest_hash` together. For Zarr, [the store](../crossfade/records.py) sorts all files by path. It feeds each native relative path string encoded as UTF-8 and then that file’s bytes into one SHA-256 hash. This includes metadata and makes path separators significant. Two records with identical `byte_hash` and different `units` have different IDs. A replay that reproduces identical bytes and manifest reuses the existing record because identity excludes `produced_by_run`. Correcting metadata creates a new record with `parents=[old_id]` and preserves the old record.
 
 **Integrity.** `manifest_hash` is computed from the stored record's own JSON, so it can be recomputed from the record alone. `payload_ref` is excluded because it derives from `byte_hash`. `get()` and `verify()` recompute `byte_hash`, `manifest_hash` and `id`, and check `id` against the name the record is stored under. On any mismatch `get()` raises an integrity error and `verify()` lists the record in `mismatches`, so an edit to a stored record's units, capabilities or history is caught like an edit to its payload. **[G]**
 
@@ -119,9 +119,9 @@ class FieldRef(BaseModel):
     availability: Literal["prediction_metadata", "prediction_evidence", "prediction_estimate", "training_only", "evaluation_only"]
 ```
 
-**The firewall lives here.** `bench.firewall(task, phase="deploy")` returns only fields whose availability is one of the first three. Training-only and evaluation-only fields are served through a different function, `bench.oracle_fields(task)`, and any op that receives them is tagged `diagnostic` on its run. There is no way to reach an oracle field through the deploy handle.
+**Field availability.** In W0, [`TaskSpec.deploy_fields()`](../crossfade/tasks.py) lists names in the three prediction classes and `oracle_fields()` lists names in the training-only and evaluation-only classes. The [test](../tests/test_tasks.py) checks those names. Trusted operations receive store access. Keep reference answers outside the execution store. The [proposed benchmark](prds/PRD-W1-first-task.md) would enforce separate access through `bench.firewall()` and `bench.oracle_fields()` and mark runs using oracle inputs as diagnostic.
 
-**Assumptions are parameters.** A physical assumption an operation needs (for example `assume_wssus: true`) is a `ParamSpec` with `is_assumption=True`. If the caller supplies it, `assess` may return `supported` and the run records it under `assumptions_used`. If not, `assess` returns `unsupported` with `missing=["assume_wssus"]`. Nothing is ever assumed on the caller's behalf.
+**Assumptions are parameters.** Declare a physical assumption in the task with `is_assumption=True`. W0 records the names of explicitly supplied assumption parameters in `assumptions_used`. The operation’s parameter model or assessment must require any missing prerequisite. The task declaration alone does not enforce it.
 
 ---
 
@@ -143,7 +143,7 @@ class Operation(Protocol):
     transform_class: Literal["exact", "coordinate", "lossy", "physical", "none"]
     determinism: Literal["exact", "tolerance"]
     tolerance: float | None
-    is_model: bool                       # True routes through the learned path and the deploy firewall
+    is_model: bool                       # selects the learned run path for non-summary records
 
     def assess(self, task: TaskSpec, record: Record, params: BaseModel) -> Assessment: ...
     def run(self, task: TaskSpec, record: Record, params: BaseModel, ctx: RunContext) -> Result: ...
@@ -170,7 +170,7 @@ class Run(BaseModel):
     params: dict
     assumptions_used: list[str]
     code_rev: str                        # Git checkout revision, archive commit or "unknown"
-    env_lock_hash: str                   # sha256 of the resolved dependency list
+    env_lock_hash: str                   # SHA-256 of pip freeze stdout, falling back to sys.version
     seed: int | None
     path: Literal["reference", "learned", "output_only", "diagnostic"]
     started_at: datetime; finished_at: datetime | None
@@ -201,7 +201,7 @@ class Result(BaseModel):
 
 **Synthetic reviewer reply [G].** The [offline sender check](../experiments/first_comparison/send-review.md#verify-a-completed-reply-offline) expects only `review-record.md` and the `default-verification.json` and `adversarial-verification.json` files. It checks the presence of the notes without reading them. Each successful verification contains exactly `verified` (boolean true), `prediction_sha256` and `attempts`. Each of `A`, `B` and `counterexample` has exactly `original` and `replayed` run IDs. The two seals must match the independently retained checksums and saved prediction bytes. All six original IDs must match their sealed roles. The six replay IDs must be distinct and disjoint from the six distinct originals. Container mode additionally checks the retained runtime manifest, software inventory and source revision. No run, bundle or reply format changes. This establishes consistency of returned evidence only.
 
-**Publication order.** `execute()` writes output records first, then the run JSON, then the SQLite row, each via temp file and atomic rename. A crash between steps leaves output blobs without a run that references them, which `verify` reports as orphans; it never leaves a run that references missing outputs.
+**Publication order.** Workers publish output records before the parent publishes run JSON. Each file uses a temporary path and atomic rename. SQLite commits the corresponding index row after file publication. [Store verification](../crossfade/records.py) scans the files. It reports unreferenced blobs in `orphans` and unreferenced run-produced records in `orphan_outputs`. It does not reconcile the SQLite index.
 
 **Replay.** A v2 run archives the validated task under `tasks/<task_hash>.json` before execution. Replay verifies that digest and resolves the recorded operation version, inputs, parameters, and seed. Legacy v1 runs require the installed task YAML. For an exact operation, replay of a successful run requires another successful run with the same complete typed result, including inline quantities, states, diagnostics and ordered output record IDs. Each output's bytes and semantic manifest are verified on read. A mismatch identifies the attempts and differing result fields. Each execution records `attempt_of` on the new attempt. A retry of a previously failed attempt returns its new status. Other determinism modes raise before executing.
 
@@ -213,7 +213,7 @@ In-place replay checks every original output before starting the worker. A missi
 
 ## 5. `Report`
 
-One declared comparison over runs, and what it supports.
+Proposed for W1. One declared comparison over runs, and what it supports.
 
 ```python
 class ExperimentSpec(BaseModel):

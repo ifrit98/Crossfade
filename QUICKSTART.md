@@ -1,6 +1,6 @@
 # Workbench quickstart
 
-Use this guide for local development. If you received a review packet, use its own instructions and pinned revision instead.
+Use this guide for local development. If you received a review packet, start with the [reviewer overview](experiments/first_comparison/reviewer/overview.md) and use the instructions and revision supplied with your delivery.
 
 Start in the repository root on macOS or Linux. Complete the [locked setup](README.md#running-the-w0-workbench). Run the blocks below in order in one POSIX shell. All data goes into a new temporary directory. Keep the printed path to inspect it later.
 
@@ -74,6 +74,8 @@ PY
 
 Expect a new run ID with `attempt_of` pointing back to the first run. The range stays `upstream_asserted`. The supplied 0.7 confidence stays in diagnostics. The workbench has made no independent range estimate.
 
+Check `result.answer` as well as `status`. The worker can succeed while returning only part of an answer. For example, [summary import](build_pack/prds/PRD-W0-workbench.md) omits assertions with missing units and explains the omission in `result.diagnostics.reasons`.
+
 ## Verify and export
 
 ```sh
@@ -82,6 +84,8 @@ Expect a new run ID with `attempt_of` pointing back to the first run. The range 
 tar -tf "$work/export/store.tar"
 ```
 
-Expect empty `mismatches`, `orphans` and `orphan_outputs`. Look for the archived task under `store/tasks/` and both attempts under `store/runs/`. This tar contains the whole local store. Keep it private. The [reviewer handoff](experiments/first_comparison/send-review.md) uses purpose-built bundles.
+Expect empty `mismatches`, `orphans` and `orphan_outputs`. Look for the archived task under `store/tasks/` and both attempts under `store/runs/`. This tar contains the whole local store. Keep it private.
+
+The CLI’s `verify` inspects files in this store. To check a colleague’s three-file reply, use the [offline sender command](experiments/first_comparison/send-review.md#verify-a-completed-reply-offline) with the original bundles and independently retained evidence.
 
 See [all CLI arguments](build_pack/02_repo_layout.md#cli), [how replay works](ARCHITECTURE.md) and [failure recovery](RUNBOOKS.md#recover-from-a-failure).

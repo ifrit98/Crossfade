@@ -1,8 +1,10 @@
 # Crossfade
 
-**Reviewing a delivery?** Use only the guide you received. Open `README.md` in the extracted ZIP or `launchers/REVIEW.md` beside the container packet. Stop here until you have saved your first impressions. Project documents include the answers.
+**Synthetic engineering exercise.** The workbench demonstrates reproducibility. Validation on real measurements is still open.
 
-Crossfade asks which judgments an analyst can carry from one wave-propagation measurement to another. The first experiment starts with two supplied delay profiles. It measures their spread, keeps the original samples available and tests when a change in resolution should make the analyst withhold a reading.
+**Reviewing a delivery?** Start with the [one-page overview for the Signals Engineer](output/pdf/signals-engineer.pdf) or its [text version](experiments/first_comparison/reviewer/overview.md). For commands use `README.md` in your extracted ZIP or `launchers/REVIEW.md` beside the container packet. Save the rest of this page until after evaluation. It includes answers.
+
+Crossfade asks which judgments an analyst can carry from one wave-propagation measurement to another. The workbench measures the spread of supplied delay profiles, keeps the samples available and tests when a change in resolution should make the analyst withhold a reading.
 
 | I want to… | Start here |
 | --- | --- |
@@ -58,10 +60,12 @@ Both profiles have a 2 ms mean and 1 ms RMS width. One has no weight at the mean
 
 ## Documents
 
+**After the independent review**, ask which judgment was worth reusing and which observation would change it. Use the brief and worksheet for that discussion. The source review and technical documents are optional background.
+
 | Document | Audience | What it is |
 | --- | --- | --- |
 | [Charter worksheet](experiments/first_comparison/charter.md) | Experiment lead and Signals Engineer | Record the claim, a counterexample and the decision to proceed, revise or defer |
-| [First comparison brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | Choose two records, a shared interpretation, and a case where the analogy breaks |
+| [Decision brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | After evaluation, propose or replace the pair of records, interpretation and misleading case |
 | [Literature and source review](reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) | Signals Engineer and domain contributors | Compare the measured evidence, candidate records and limits of RMS delay spread |
 | [Source plan](experiments/first_comparison/source-plan.md) · [Fillable decision sheet](output/pdf/comparison-decision.pdf) | Experiment lead and reference custodian | Choose a retrospective or held-out check, revise the question, or defer selection |
 | [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | See what the rehearsals cover and what still needs approval, independent replay and native evidence |
@@ -78,7 +82,7 @@ The specification, explainers and diagrams below describe the broader proposal. 
 | [Crossfade in Two Pages](docs/Crossfade-in-Two-Pages.md) | Signals experts | The physics, the choices, and how the ML and LLM pieces fit, in about 1,400 words |
 | [Crossfade Technical Spec](docs/Crossfade-Technical-Spec.md) | Engineers and reviewers | v0.3 contracts, architecture, evaluation protocol, proposed slices, open questions and sources |
 | [Build pack v0.3](build_pack/README.md) | Implementers | Meta-architecture, the five contracts, repo layout, evaluation protocol, slices W0 to W3, decision register, PRDs, templates |
-| [Crossfade: The Mathematics in Three Pages](docs/tex/crossfade-math-brief.tex) | The signals lead, first read | LaTeX. The math edition condensed to three pages with the same nine checks and a PDF alongside |
+| [Crossfade: The Mathematics in Three Pages](docs/tex/crossfade-math-brief.tex) | Signals lead reviewing the proposal | LaTeX. The math edition condensed to three pages with the same nine checks and a PDF alongside |
 | [Crossfade: The Mathematics to Check](docs/tex/crossfade-math.tex) | The signals lead | LaTeX. Every equation the platform relies on, with nine numbered checks. Two are on the critical path. Build with `make -C docs/tex` (tectonic) |
 | [Proposed architecture diagram](docs/tex/figures/architecture-standalone.pdf) | Anyone | One page covering layers L0 to L7, the five record types, the three execution paths and the ledger. TikZ source in `docs/tex/figures/architecture.tikz`, also Figure 1 of the full thesis |
 | [Crossfade, full thesis](docs/tex/crossfade-full.tex) | Anyone who wants the whole argument in one document | LaTeX. Motivation, the mathematics, architecture and contracts, models, uncertainty, evaluation protocol, build plan, decision register, open questions |
@@ -96,4 +100,7 @@ tasks/         task specifications for the CLI
 tests/         acceptance, comparison and handoff checks
 plans/         current implementation order
 experiments/   the synthetic comparison and Signals Engineer handoff
+output/pdf/    the pre-replay overview and post-review decision worksheet
+reports/       literature review and candidate sources
+reviews/       intent, architecture and portability assessments
 ```

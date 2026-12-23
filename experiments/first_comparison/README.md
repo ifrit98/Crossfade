@@ -1,6 +1,6 @@
 # Reproduce the synthetic comparison
 
-**Received a delivery?** Stop here. Use `README.md` inside the extracted ZIP or `launchers/REVIEW.md` supplied separately for the container. The rest of this page includes the fixture answers.
+**Received a delivery?** Stop here. Read the [Signals Engineer overview](reviewer/overview.md) and use `README.md` inside the extracted ZIP or `launchers/REVIEW.md` supplied separately for the container. The rest of this page includes the fixture answers.
 
 | Goal | Procedure |
 | --- | --- |
@@ -123,7 +123,7 @@ See the [independent arithmetic, source matching and custody checks](rehearsal-c
 
 ## Signals Engineer handoff
 
-Use the [comparison brief](../../docs/two-domain-comparison-brief.md), [source plan](source-plan.md), [decision sheet](../../output/pdf/comparison-decision.pdf) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data.
+Before replay, send only the [overview and staged delivery](send-review.md#before-sending). After the independent exercise, use the [comparison brief](../../docs/two-domain-comparison-brief.md), [source plan](source-plan.md), [decision sheet](../../output/pdf/comparison-decision.pdf) and [charter worksheet](charter.md) to choose the claim, native baselines, two authorized observations, effective resolution, uncertainty and a misleading case before admitting real data.
 
 For a [paired review](send-review.md#when-the-reply-arrives), keep the completed [review record](reviewer/review-record.md) and both verification files. For a single bundle, keep the following notes with its verification file.
 
