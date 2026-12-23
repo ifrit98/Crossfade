@@ -15,7 +15,7 @@ Try two synthetic examples. Each has two delay profiles, A and B. A third run re
 ## Your review
 
 - **Start with your delivery.** Open the extracted ZIP's `README.md` or the container's `launchers/REVIEW.md`. Follow that guide through replay. Leave project pages and meeting materials closed.
-- **Pause before evaluation.** Read both `blind.md` reports. Follow one original-samples link in each. In `review/reply/review-record.md`, note what you would infer, what you would withhold and why. Mention any answers you saw earlier.
+- **Pause before evaluation.** Both `blind.md` reports show predictions and withhold the key. Follow one original-samples link in each. In `review/reply/review-record.md`, note what you would infer, what you would withhold and why. Mention any answers you saw earlier.
 - **Then evaluate.** For a container, request the evaluation folder now. Follow the guide to compare your reading with the arithmetic key. Keep your first notes. Add what changed, what carried over to B and what took extra work or help.
 
 ## What to send back

@@ -22,7 +22,7 @@ The December 12 ZIP is tied to `Darwin arm64` at [06223cc](https://github.com/if
 
 For a container delivery, follow the [producer guide](container/README.md) to stage and check a separate copy. Keep the operator test workspace out of the handoff. The archive and adjacent checksums alone cannot authenticate the release. Full Windows replay is still pending.
 
-Ask for an unaided first try. Record manual fixes, questions and time only when observed. A local rehearsal leaves the independent check open.
+Ask for an unaided first try. Each `blind.md` shows the workbench’s prediction and withholds the arithmetic key. The reviewer is assessing a visible prediction. An independent native reading for a future experiment would need to be recorded before showing that prediction. Capture manual fixes, questions and any observed time.
 
 ## Suggested note
 
