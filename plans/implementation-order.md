@@ -50,7 +50,7 @@ Wait for the reply before attributing any time savings. Wait for E0 before selec
 
 ## At the meeting
 
-Start with the engineer’s saved first reading. The reviewer has already seen the walkthrough by the end of evaluation. Ask what the summary alone justified, which samples or instrument details mattered and when they would withhold judgment. Use the [decision brief](../docs/two-domain-comparison-brief.md) to identify a native reading they trust, what could disprove its reuse and which work a colleague could carry over.
+Start with the engineer’s saved first reading. Evaluation generates a walkthrough. Ask whether they opened it and what they had seen before recording their notes. Discuss what the summary alone justified, which samples or instrument details mattered and when they would withhold judgment. Use the [decision brief](../docs/two-domain-comparison-brief.md) to identify a native reading they trust, what could disprove its reuse and which work a colleague could carry over.
 
 Use the [decision sheet](../output/pdf/comparison-decision.pdf) to record whether a retrospective check would help, whether an unseen target is required, or why the proposed pair needs revision. Complete the [charter worksheet](../experiments/first_comparison/charter.md) or record why the comparison needs revision or deferral. If the preferred pair is unavailable, discuss room acoustics and laboratory RF as a separate candidate. Keep the native reading for B and the expected control outcome with the custodian.
 

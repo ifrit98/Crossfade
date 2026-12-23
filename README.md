@@ -65,7 +65,7 @@ Both profiles have a 2 ms mean and 1 ms RMS width. One has no weight at the mean
 | Document | Audience | What it is |
 | --- | --- | --- |
 | [Charter worksheet](experiments/first_comparison/charter.md) | Experiment lead and Signals Engineer | Record the claim, a counterexample and the decision to proceed, revise or defer |
-| [Decision brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | After replay, propose or replace the pair of records, interpretation and misleading case |
+| [Decision brief](docs/two-domain-comparison-brief.md) · [One-page PDF](docs/two-domain-comparison-brief.pdf) | Signals Engineer | After evaluation, propose or replace the pair of records, interpretation and misleading case |
 | [Literature and source review](reports/Comparing%20acoustic%20and%20HF%20delay%20profiles.md) | Signals Engineer and domain contributors | Compare the measured evidence, candidate records and limits of RMS delay spread |
 | [Source plan](experiments/first_comparison/source-plan.md) · [Fillable decision sheet](output/pdf/comparison-decision.pdf) | Experiment lead and reference custodian | Choose a retrospective or held-out check, revise the question, or defer selection |
 | [Current build plan](docs/superpowers/plans/2026-12-09-two-domain-comparison.md) | Experiment team | See what the rehearsals cover and what still needs approval, independent replay and native evidence |
