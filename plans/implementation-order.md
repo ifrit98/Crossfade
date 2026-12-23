@@ -1,6 +1,8 @@
 # Crossfade implementation order
 
-**December 20, 2026 · [Current handoff](../HANDOFF.md) · [Original roadmap](https://github.com/ifrit98/Crossfade/pull/13) · [Source pinned in the December 12 reviewer packet](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
+**December 22, 2026 · [Current handoff](../HANDOFF.md) · [Original roadmap](https://github.com/ifrit98/Crossfade/pull/13) · [Source pinned in the December 12 reviewer packet](https://github.com/ifrit98/Crossfade/commit/06223cc5a2a1378ab8abfe4b6c7f2b45488f67d3)**
+
+**Development paused pending the Signals Engineer’s reply or blocker.** For the independent exercise, send the [overview without results](../output/pdf/signals-engineer.pdf) alongside the [appropriate delivery](../experiments/first_comparison/send-review.md#before-sending). Save this roadmap for later.
 
 The next decision is whether a specific judgment the Signals Engineer makes on one record can be reused on a second. Water acoustics, HF sounding and RMS delay spread are candidates. The pair, interpretation, limits and references remain open.
 
@@ -21,6 +23,8 @@ The next decision is whether a specific judgment the Signals Engineer makes on o
 | Qualification tooling · [#20](https://github.com/ifrit98/Crossfade/pull/20) | [Compare operator receipts](../experiments/first_comparison/container/QUALIFICATION.md) for one unchanged transfer. CI checks two empty image stores on one Linux runner. |
 | Docker Desktop · [#21](https://github.com/ifrit98/Crossfade/pull/21) | Verify the loaded configuration or manifest digest. Both launchers and a cold POSIX run passed on a Mac with a local build. |
 | Cross-host replay · [#22](https://github.com/ifrit98/Crossfade/pull/22) | [One Linux-produced transfer](../experiments/first_comparison/container/LINUX-MACOS.md#verified-run-at-520dcbf) passed on a separate Linux x64 VM and an Apple silicon Mac. |
+| Operator documentation · [#23](https://github.com/ifrit98/Crossfade/pull/23) | Trace the [implemented architecture](../ARCHITECTURE.md), follow the [quickstart](../QUICKSTART.md) and choose a [runbook](../RUNBOOKS.md). |
+| Offline reply verification · [#24](https://github.com/ifrit98/Crossfade/pull/24) | [Check both digests and six replay links](../experiments/first_comparison/send-review.md#verify-a-completed-reply-offline) against the exact ZIP or container issuance. Read the notes separately. |
 
 Both rehearsals use constructed samples and public answer keys. Successful replay checks the software. Independent reproduction by a colleague, useful work saved on B and scientific agreement on authorized observations remain unverified.
 
@@ -30,7 +34,7 @@ Both rehearsals use constructed samples and public answer keys. Successful repla
 2. **Catalog screening complete.** The [source plan](../experiments/first_comparison/source-plan.md) identifies an acoustic channel estimate and two overlapping HF releases. Internal use, file conventions, resolution, uncertainty, reference independence and the actual observations remain open. The [W2 data candidates](../build_pack/06_data_and_simulators.md#2-public-data-candidates-for-the-reality-gate) serve a separate purpose.
 3. **Independent replay pending.** Use the [sender checklist](../experiments/first_comparison/send-review.md) and the guide for the chosen delivery. Keep both verification files, the first reading and the account of reuse, rework and clarification on B. Record time only if observed. Local rehearsals cannot supply this evidence.
 
-## Work while awaiting the reply
+## Evidence to preserve while awaiting the reply
 
 The [pre-replay checks](../experiments/first_comparison/rehearsal-checks.md) are complete for the synthetic examples and public catalog descriptions. Keep the issued packet, source revision and digests fixed. An independent review is still pending.
 
@@ -46,7 +50,7 @@ Wait for the reply before attributing any time savings. Wait for E0 before selec
 
 ## At the meeting
 
-Use the [one-page brief](../docs/two-domain-comparison-brief.md) and the offline walkthrough. Before revealing the shapes, ask what the two numbers tell the engineer and when they would withhold judgment. Then identify a native reading they trust, what could disprove its reuse and which work a colleague could carry over.
+Start with the engineer’s saved first reading. The reviewer has already seen the walkthrough by the end of evaluation. Ask what the summary alone justified, which samples or instrument details mattered and when they would withhold judgment. Use the [decision brief](../docs/two-domain-comparison-brief.md) to identify a native reading they trust, what could disprove its reuse and which work a colleague could carry over.
 
 Use the [decision sheet](../output/pdf/comparison-decision.pdf) to record whether a retrospective check would help, whether an unseen target is required, or why the proposed pair needs revision. Complete the [charter worksheet](../experiments/first_comparison/charter.md) or record why the comparison needs revision or deferral. If the preferred pair is unavailable, discuss room acoustics and laboratory RF as a separate candidate. Keep the native reading for B and the expected control outcome with the custodian.
 

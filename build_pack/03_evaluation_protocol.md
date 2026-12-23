@@ -1,6 +1,6 @@
 # 03. Evaluation protocol
 
-Kept nearly whole from the v0.2 pack, which was its best document, with four changes: regime matching is per descriptor; H1 to H5 are restated against that; the simulator-independence rule requires both code independence and documented assumption independence; and the record model is the five types of section 01. Everything here is **[G]** unless tagged.
+This is the proposed research protocol for [W1 and W2](04_slices.md). The `bench` functions below are design requirements. W0 [classifies field names](01_contracts.md#2-taskspec) and the current synthetic exercise [separates predictions and evaluation](../ARCHITECTURE.md#from-a-prediction-to-a-judgment). Everything here is **[G]** for its slice unless tagged.
 
 ## 1. Three levels of demonstration
 

@@ -1,5 +1,7 @@
 # How Crossfade runs today
 
+**Doing the independent review?** Use the [overview without results](experiments/first_comparison/reviewer/overview.md) and the guide supplied with your packet. Return here after evaluation.
+
 The local Python workbench (W0) runs one registered operation against one record. The first comparison adds a specific question, two sets of constructed inputs and a staged handoff. The container packages that same calculation for other hosts. No service, model training or general workflow engine is needed.
 
 [Try the CLI](QUICKSTART.md) · [Find a module](build_pack/02_repo_layout.md) · [Read the contracts](build_pack/01_contracts.md) · [Operate a release](RUNBOOKS.md)
@@ -8,22 +10,32 @@ The local Python workbench (W0) runs one registered operation against one record
 
 ```mermaid
 flowchart TD
-    A["A and B samples + alternate resolution for A"] --> I["Validate units and convert to point weights"]
-    I --> W["W0 profile operation in producer store"]
-    T["Task and fixture charter"] --> W
-    W --> S["Seal three predictions with inputs and software inventory"]
-    S --> B["Deliver bundle"]
-    S --> H["Retain SHA-256 independently"]
-    B --> R["Verify and rerun in a fresh store"]
+    A["A, B and a second view of A"] --> W["Workbench checks units and computes widths"]
+    T["Task and interpretation rule"] --> W
+    W --> S["Sender seals three predictions per example"]
+    S --> B["Two bundles"]
+    S --> H["Checksums delivered separately"]
+    B --> R["Reviewer repeats six runs in fresh stores"]
     H --> R
-    R --> V["Verification and blind report"]
-    V --> N["Human records first impressions"]
-    N --> E["Evaluate the verified replay"]
-    K["Matching arithmetic key after pause"] --> E
-    E --> F["Comparison and reply"]
+    R --> N["Read both blind reports and save first impressions"]
+    N --> E["Evaluate locally and finish notes"]
+    K["Matching keys after the pause"] --> E
+    E --> P["Return notes and two verification files"]
+    P --> C["Sender checks both seals and six replay links offline"]
+    O["Saved originals and independent evidence"] --> C
+    C --> D["Discuss what carried over and what to test next"]
 ```
 
 Each example has three roles and only two observations. The counterexample reuses A. With both examples the reviewer checks six original runs. A successful replay can still produce an inconclusive comparison.
+
+### Four questions the evidence can answer
+
+| Question | Evidence and limits |
+| --- | --- |
+| Did the calculation repeat? | Each `replay/verification.json` links three new attempts to the original runs. Exact reproduction can repeat a mistake. The [independent arithmetic check](experiments/first_comparison/rehearsal-checks.md) uses a different formula. |
+| What does the reading mean? | In `blind.md`, follow **Evidence → original samples**. Check units, weighting and resolution. The report already shows the rule’s prediction. The separate key supplies the reference reading in `comparison.md`. It checks arithmetic on the same samples. |
+| Does this reply match the release? | The [offline sender command](experiments/first_comparison/sender/verify.py) checks both returned verification files against the saved predictions and independent evidence. It checks only the presence of the notes. Files alone cannot establish reviewer identity or completion of evaluation. |
+| What could an engineer reuse? | Compare the preserved first reading with the later notes. Ask what needed rework or clarification on B and what would change the judgment. A blocker can inform the handoff even without a completed reply. |
 
 ## Workbench boundaries
 

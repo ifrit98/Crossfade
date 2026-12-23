@@ -60,7 +60,7 @@ For an independent rehearsal, transfer only `packet/` through the file channel. 
 
 The [host helper](host.py) uses Python 3.11+ without extra packages and the local Docker CLI. It checks the archive and loaded image on each invocation. The [reviewer](review.py) checks the guest, source, task, fixtures and independent seals before attempting either replay. It writes linked stores, blind reports and reply files to the only writable host mount, then saves the runtime manifest as the completion record. Evaluation mounts the committed keys read-only in a new process. It rechecks both saved evidence trails and the key hashes before writing comparisons. Neither command overwrites completed work.
 
-Check the three-file reply against the [original IDs and digests](../send-review.md#when-the-reply-arrives). Also compare the runtime section in the notes with the saved manifest. Keep private replies outside Git.
+Run the [offline sender check](../send-review.md#verify-a-completed-reply-offline) from a trusted checkout. For this rehearsal set `release="$out"` and `reply="$consumer/review/reply"`. Compare the runtime section in the notes with the saved manifest separately. Keep private replies outside Git.
 
 ## Runtime manifest v1
 

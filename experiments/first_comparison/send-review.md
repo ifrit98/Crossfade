@@ -1,10 +1,14 @@
 # Sender checklist for the independent replay
 
-Use this for the two public synthetic examples. Keep the discussion materials, evaluation keys and your own results out of the initial handoff. The project README and experiment guide contain answers. This is a staged exercise with public keys, so record any prior exposure.
+Use this for the two public synthetic examples. Share the [one-page introduction](../../output/pdf/signals-engineer.pdf) as a standalone file outside the delivery folders. The [text version](reviewer/overview.md) has the same content. Both explain the system and the request without giving the results. Keep the project pages, discussion materials and your own conclusions back. Record prior exposure to the public keys.
 
 ## Before sending
 
-Check which release, if any, the reviewer already has. Confirm OS, CPU and permitted tools. Choose **one** route. Keep your original release, full commit, digests and handoff history together privately. Never mix files across releases.
+Check which release, if any, the reviewer already has. If they have started, preserve that attempt. Confirm their setup before sending files.
+
+> Which OS and processor would you use? Can you use Git, uv and shasum with setup downloads, or run local Linux containers with Docker and Python 3.11 or newer? If neither works, just tell me what’s available.
+
+Choose **one** route. Keep your original release, full commit, digests and handoff history together privately. Never mix files across releases.
 
 | Stage | Native ZIP | Portable container |
 | --- | --- | --- |
@@ -18,17 +22,17 @@ The December 12 ZIP is tied to `Darwin arm64` at [06223cc](https://github.com/if
 
 For a container delivery, follow the [producer guide](container/README.md) to stage and check a separate copy. Keep the operator test workspace out of the handoff. The archive and adjacent checksums alone cannot authenticate the release. Full Windows replay is still pending.
 
-Hold back the brief, decision sheet, reports, walkthrough, project links with answers and your conclusions until after the exercise. Ask for an unaided first try. Record prior exposure, any manual fixes, questions and time actually observed. A local rehearsal leaves the independent check open.
+Ask for an unaided first try. Record manual fixes, questions and time only when observed. A local rehearsal leaves the independent check open.
 
 ## Suggested note
 
 **Native ZIP**
 
-> Could you try reproducing two small synthetic comparisons? You’ll need Git, uv, shasum, a matching machine and network access for setup. I’ll give you the checksums separately. Extract the ZIP, open README.md in the extracted folder and follow it through the pause before evaluation. Please save the meeting materials for later. I’m interested in what you could reuse, what you would hesitate to infer and where the instructions slowed you down. Return the three files inside review/reply. If anything blocks you, the step and first relevant error are enough to start.
+> Could you try these two synthetic examples on your own? The attached page explains what we’re testing. Extract the ZIP, open README.md inside and use the checksums I send separately. Save your first impressions before evaluation. I’d like to know what you could reuse on B and where you’d hesitate. Afterwards, return just the three files in review/reply/. If blocked, stop and send the step and first error with private details removed.
 
 **Container**
 
-> Could you try two small synthetic comparisons? I’ll send the packet and supply the launchers and retained checks separately. Open launchers/REVIEW.md and follow it through replay. Save your first impressions before asking me for the evaluation folder. I’m interested in what carries over to B, what you would withhold and where you needed help. After evaluation, return only the three files in review/reply. If you get stuck, stop and send the step and first relevant error with private details removed.
+> Could you try these two synthetic examples on your own? The attached page explains what we’re testing. I’ll supply the launchers and retained checks separately. Follow launchers/REVIEW.md through replay. Save your first impressions before asking me for the evaluation folder. What carried over to B, and where did you need help? After evaluation, return just the three files in review/reply/. If blocked, stop and send the step and first error with private details removed.
 
 ## Reissue on a different host
 
@@ -118,3 +122,11 @@ Match **both** printed lines to the independently retained `retained-sha256.txt`
 | Reuse | Capture what carried over to B, the rework and clarification, and any observed time. One person's account cannot establish a general productivity gain. |
 
 Treat the returned JSON as the reviewer's record of the run. It cannot prove who ran the software or independently certify the science. Store the reply in the agreed location. Keep names, personal paths and private correspondence out of the repository.
+
+## After the independent review
+
+Ask for the engineer’s example first. Then share the [decision brief](../../docs/two-domain-comparison-brief.pdf) and [blank worksheet](../../output/pdf/comparison-decision.pdf). The source proposals, evaluated walkthrough and [architecture](../../ARCHITECTURE.md) are optional background. If the reviewer is blocked, resolve the blocker before showing results.
+
+> Which judgment from your own work would you want to carry from A to B? What change in the measurement would make you withhold it? What independent check would you trust, and who could hold the reference until we’ve fixed the rule?
+
+Use the [charter worksheet](charter.md) together to proceed, revise the proposal or defer. Keep private measurements and the target reading out of the reply.

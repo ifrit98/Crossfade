@@ -1,6 +1,6 @@
 # Checks before the independent replay
 
-**December 12, 2026** · Two constructed examples and a public catalog review. The work below leaves the [reviewer's own observations](reviewer/review-record.md) and the [Signals Engineer's decision](charter.md) open.
+**For the sender.** These checks reveal the results. Give the engineer the [overview](reviewer/overview.md) and [staged delivery](send-review.md#before-sending) instead. The December 12 arithmetic and catalog checks leave the [reviewer's own observations](reviewer/review-record.md) and the [Signals Engineer's decision](charter.md) open.
 
 ## 1. Could exact replay repeat a calculation error?
 
@@ -34,7 +34,7 @@ For the synthetic exercise, all code and keys are public. The staged handoff tes
 | Role | Before release | At or after release |
 | --- | --- | --- |
 | Producer | Approved inputs, task, rule and execution store. Keep the source revision, original prediction digests and sealed bundles. | Check the returned digests and attempt IDs against the original runs. Preserve discrepancies. |
-| Reviewer | [Instructions](reviewer/README.md), clean software, two bundles containing only `predictions.json` and `predictions.sha256`, and separately supplied `retained-sha256.txt`. Record first readings from `blind.md`. | Evaluate with the matching keys. Return the notes and both verification files. Keep the local stores and full reports together. |
+| Reviewer | Follow the supplied [ZIP guide](reviewer/README.md) with separate checksums or [container guide](container/REVIEW.md) with separate launchers and retained evidence. Record first readings from both `blind.md` files. | Evaluate with the matching keys. Return the notes and both verification files. Keep the local stores and full reports together. |
 | Reference custodian | Hold B's reading, the expected control outcome, method, uncertainty, input identities, versions and exposure record separately. | After verified replay and recorded first impressions, release the matching version. Record who received it and when. |
 
 The synthetic helper checks both bundle digests. The [report command](report.py) validates the replay and the reference's case identities and checks the declared exposure flag. It cannot detect that somebody read a public answer in advance.
@@ -57,7 +57,7 @@ For an operational failure, retain the revision, stage, relevant digest, redacte
 After [locked setup](../../README.md#running-the-w0-workbench), run from the repository root.
 
 ```sh
-.venv/bin/python -m pytest -q tests/test_comparison_checks.py tests/test_first_comparison.py tests/test_adversarial_comparison.py
+.venv/bin/python -m pytest -q tests/test_comparison_checks.py tests/test_first_comparison.py tests/test_adversarial_comparison.py tests/test_sender.py
 ```
 
 To exercise the [reviewer helper](reviewer/review.sh) as CI does, use a checkout of the commit you want to test on macOS or Linux with `shasum` available. The helper refuses staged or unstaged edits to tracked files, including documentation. The first command after setup lists any such changes and stops before generating examples. Run the [packet test](../../tests/test_reviewer_packet.sh) separately from pytest.
@@ -73,6 +73,6 @@ To exercise the [reviewer helper](reviewer/review.sh) as CI does, use a checkout
 )
 ```
 
-Expect a zero exit status. The test deliberately triggers checksum, missing-file and overwrite errors. It also checks that both blind reports are inconclusive, the default example is supported after evaluation and the adversarial example stays inconclusive.
+Expect a zero exit status. The test deliberately triggers checksum, missing-file and overwrite errors. It also checks that both blind reports are inconclusive, the default example is supported after evaluation and the adversarial example stays inconclusive. Its final step checks the generated reply against the saved bundles and original checksums. Expect a match for both predictions and six replay links.
 
 These local tests use temporary directories. They leave the original packet untouched. Use the [sender checklist](send-review.md) for a human review.
