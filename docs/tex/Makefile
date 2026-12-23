@@ -1,5 +1,6 @@
 # Build the Crossfade LaTeX documents with tectonic (brew install tectonic).
-# `make` builds both PDFs; `make clean` removes them.
+# `make` builds the math brief, math review, full thesis and standalone diagram.
+# `make clean` removes all four PDFs.
 DOCS = crossfade-math crossfade-math-brief crossfade-full
 all: $(addsuffix .pdf,$(DOCS)) figures/architecture-standalone.pdf
 %.pdf: %.tex math-core.tex macros.tex crossfade.bib figures/architecture.tikz
